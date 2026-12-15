@@ -1,7 +1,7 @@
 import { createDivida, createPagamento, deletePagamento, fetchAllData, importDemoDividasFromCSV } from './api.js';
 import { getApiUrl, setApiUrl, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, setStoreData, store } from './store.js';
-import { renderAll, renderExtratoModal, showToast } from './ui.js';
+import { renderAll, renderConnectionBadge, renderExtratoModal, showToast } from './ui.js';
 import { exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
 
 function openModal(id) {
@@ -426,6 +426,7 @@ function bindEvents() {
   const savedView = localStorage.getItem(STORAGE_KEYS.VIEW_MODE) || 'cards';
   applyTheme(savedTheme);
   applyViewMode(savedView);
+  renderConnectionBadge();
   bindEvents();
   syncData(true);
 })();

@@ -64,7 +64,7 @@ function computeDerivedDividas(rawDividas, pagamentos) {
 }
 
 async function requestEndpoint(url, method, payload = null) {
-  const options = { method };
+  const options = { method, redirect: 'follow' };
 
   if (method === 'POST') {
     options.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
