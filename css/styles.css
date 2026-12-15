@@ -246,61 +246,99 @@ body.role-padrao .admin-only {
 /* Summary Dashboard */
 .summary-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-@media (min-width: 680px) {
-  .summary-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .summary-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary-card--balance {
+  grid-column: 1 / -1;
+  border-left: 4px solid var(--primary);
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
 }
 
 .summary-card--paid {
   border-left: 4px solid var(--success);
 }
 
-.summary-card--balance {
-  border-left: 4px solid var(--primary);
-}
-
 .summary-label {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--text-muted);
 }
 
 .summary-value {
-  font-size: 1.55rem;
+  font-size: 1.08rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-card--balance .summary-value {
+  font-size: 1.22rem;
+  color: var(--primary);
 }
 
 .summary-card--paid .summary-value {
   color: var(--success);
 }
 
-.summary-card--balance .summary-value {
-  color: var(--primary);
+.summary-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
 }
 
-.summary-sub {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+@media (min-width: 680px) {
+  .summary-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .summary-card {
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    gap: 4px;
+  }
+
+  .summary-card--balance {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .summary-label {
+    font-size: 0.78rem;
+  }
+
+  .summary-value,
+  .summary-card--balance .summary-value {
+    font-size: 1.55rem;
+  }
+
+  .summary-sub {
+    font-size: 0.8rem;
+  }
 }
 
 /* Toolbar */
