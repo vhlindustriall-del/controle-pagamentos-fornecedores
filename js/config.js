@@ -1,7 +1,7 @@
 export const DEFAULT_API_URL =
-  'https://script.google.com/macros/s/AKfycbwCdoJusKIgw5HaE0S0BPxJA5JuVN9ayyZEvt7dWPD6ROxieH1mgVEurNyKG3ZT-Fe0/exec';
+  'https://script.google.com/macros/s/AKfycbxTbtYDNZv10e0DomIMmw8yEhXuXi0u2IHSLKsC2iR_6zBbIyXo6RYtz25AAS4UZYTn/exec';
 
-const CONFIG_VERSION = 'v5';
+const CONFIG_VERSION = 'v6';
 
 export const STORAGE_KEYS = {
   API_URL: 'cp_fornecedores_api_url',
