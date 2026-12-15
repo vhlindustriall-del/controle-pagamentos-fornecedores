@@ -95,16 +95,20 @@ function computeDerivedDividas(rawDividas, pagamentos) {
 }
 
 async function requestEndpoint(url, method, payload = null) {
-  const options = { method, redirect: 'follow' };
+  const options = { method, redirect: 'follow', cache: 'no-store' };
+  let targetUrl = url;
 
-  if (method === 'POST') {
+  if (method === 'GET') {
+    const sep = url.includes('?') ? '&' : '?';
+    targetUrl = `${url}${sep}_t=${Date.now()}`;
+  } else if (method === 'POST') {
     options.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
     options.body = JSON.stringify(payload);
   }
 
   let res;
   try {
-    res = await fetch(url, options);
+    res = await fetch(targetUrl, options);
   } catch (networkErr) {
     throw new Error(
       'Falha de conexão com o servidor. Verifique se o servidor local está rodando ou se o Google Apps Script está publicado como "Qualquer pessoa".'

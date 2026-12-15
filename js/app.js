@@ -24,12 +24,31 @@ function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
 }
 
+let autoSyncTimer = null;
+
+function stopAutoSync() {
+  if (autoSyncTimer) {
+    clearInterval(autoSyncTimer);
+    autoSyncTimer = null;
+  }
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  autoSyncTimer = setInterval(() => {
+    if (store.currentUser && !document.hidden && !store.loading) {
+      syncData(true);
+    }
+  }, 15000);
+}
+
 function applySession(user) {
   store.currentUser = user;
   const authScreen = document.getElementById('auth-screen');
   const appShell = document.getElementById('app-shell');
 
   if (!user) {
+    stopAutoSync();
     sessionStorage.removeItem(STORAGE_KEYS.SESSION);
     document.body.classList.remove('role-padrao');
     authScreen.classList.remove('hidden');
@@ -46,6 +65,7 @@ function applySession(user) {
 
   authScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
+  startAutoSync();
 }
 
 function resetUserForm() {
@@ -362,6 +382,13 @@ function bindEvents() {
   document.getElementById('btn-theme').addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme');
     applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  // Atualiza automaticamente quando a aba/app volta para o foco
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && store.currentUser && !store.loading) {
+      syncData(true);
+    }
   });
 
   // Sync
