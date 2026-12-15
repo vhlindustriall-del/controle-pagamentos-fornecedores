@@ -3,6 +3,7 @@ export const DEFAULT_API_URL =
 
 export const STORAGE_KEYS = {
   API_URL: 'cp_fornecedores_api_url',
+  FORCE_DEMO: 'cp_fornecedores_force_demo',
   THEME: 'cp_fornecedores_theme',
   VIEW_MODE: 'cp_fornecedores_view_mode',
   DEMO_DIVIDAS: 'cp_fornecedores_demo_dividas',
@@ -10,14 +11,22 @@ export const STORAGE_KEYS = {
 };
 
 export function getApiUrl() {
-  const saved = localStorage.getItem(STORAGE_KEYS.API_URL);
-  if (saved !== null) return saved.trim();
-  return DEFAULT_API_URL;
+  if (localStorage.getItem(STORAGE_KEYS.FORCE_DEMO) === 'true') {
+    return '';
+  }
+  const saved = (localStorage.getItem(STORAGE_KEYS.API_URL) || '').trim();
+  return saved || DEFAULT_API_URL;
 }
 
 export function setApiUrl(url) {
   const clean = (url || '').trim();
-  localStorage.setItem(STORAGE_KEYS.API_URL, clean);
+  if (clean) {
+    localStorage.removeItem(STORAGE_KEYS.FORCE_DEMO);
+    localStorage.setItem(STORAGE_KEYS.API_URL, clean);
+  } else {
+    localStorage.setItem(STORAGE_KEYS.FORCE_DEMO, 'true');
+    localStorage.removeItem(STORAGE_KEYS.API_URL);
+  }
 }
 
 export function isLocalCsvServer() {
