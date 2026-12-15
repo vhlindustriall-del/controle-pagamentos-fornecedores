@@ -1,9 +1,12 @@
 export const DEFAULT_API_URL =
   'https://script.google.com/macros/s/AKfycbxmSCWti6YPkYbTVo-h2_PvRJ7NslUg4h60Hxj6oDyGwWlih99AG-nGtMD_EejbpiuO/exec';
 
+const CONFIG_VERSION = 'v3';
+
 export const STORAGE_KEYS = {
   API_URL: 'cp_fornecedores_api_url',
   FORCE_DEMO: 'cp_fornecedores_force_demo',
+  CONFIG_VER: 'cp_fornecedores_config_ver',
   THEME: 'cp_fornecedores_theme',
   VIEW_MODE: 'cp_fornecedores_view_mode',
   SESSION: 'cp_fornecedores_session',
@@ -11,6 +14,12 @@ export const STORAGE_KEYS = {
   DEMO_PAGAMENTOS: 'cp_fornecedores_demo_pagamentos',
   DEMO_USERS: 'cp_fornecedores_demo_users'
 };
+
+if (localStorage.getItem(STORAGE_KEYS.CONFIG_VER) !== CONFIG_VERSION) {
+  localStorage.removeItem(STORAGE_KEYS.API_URL);
+  localStorage.removeItem(STORAGE_KEYS.FORCE_DEMO);
+  localStorage.setItem(STORAGE_KEYS.CONFIG_VER, CONFIG_VERSION);
+}
 
 export function getApiUrl() {
   if (localStorage.getItem(STORAGE_KEYS.FORCE_DEMO) === 'true') {
