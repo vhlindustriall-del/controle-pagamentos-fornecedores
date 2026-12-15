@@ -232,6 +232,17 @@ export function renderExtratoModal(idDivida) {
       </button>
     </div>
 
+    ${isAdmin() ? `
+      <div class="extrato-share-row" style="grid-template-columns: 1fr 1fr;">
+        <button type="button" class="btn btn-outline" data-action="edit-divida" data-id="${escapeHTML(divida.idDivida)}">
+          ✏️ Editar Dívida
+        </button>
+        <button type="button" class="btn btn-outline" style="color:var(--danger);border-color:var(--danger);" data-action="delete-divida" data-id="${escapeHTML(divida.idDivida)}">
+          🗑️ Excluir Dívida
+        </button>
+      </div>
+    ` : ''}
+
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <strong style="font-size:0.92rem;">Histórico de Pagamentos (${pagamentos.length})</strong>
       ${isAdmin() && !isQuitado ? `<button type="button" class="btn btn-success" style="min-height:38px;padding:0 12px;font-size:0.84rem;" data-action="pagar-from-ext" data-id="${escapeHTML(divida.idDivida)}">+ Novo Pagamento</button>` : ''}

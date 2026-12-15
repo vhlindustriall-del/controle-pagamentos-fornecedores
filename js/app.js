@@ -1,18 +1,20 @@
 import {
   createDivida,
   createPagamento,
+  deleteDivida,
   deletePagamento,
   deleteUser,
   fetchAllData,
   importDemoDividasFromCSV,
   listUsers,
   loginUser,
-  saveUser
+  saveUser,
+  updateDivida
 } from './api.js';
 import { getApiUrl, setApiUrl, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
 import { renderAll, renderConnectionBadge, renderExtratoModal, renderUsersList, showToast } from './ui.js';
-import { exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
+import { brToISOInput, exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
 
 function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
@@ -111,9 +113,33 @@ async function syncData(silent = false) {
 function openNewDividaModal() {
   if (!isAdmin()) return;
   document.getElementById('form-divida').reset();
+  document.getElementById('div-edit-id').value = '';
+  document.getElementById('modal-divida-title').textContent = 'Cadastrar Nova Dívida';
+  document.querySelector('#modal-divida .modal-subtitle').innerHTML =
+    `ID automático: <strong id="preview-next-div-id">${nextSequentialId(store.dividas, 'idDivida', 'DIV')}</strong>`;
+  document.getElementById('btn-submit-divida').textContent = 'Salvar Dívida';
   document.getElementById('div-data').value = toISODateInput();
-  document.getElementById('preview-next-div-id').textContent =
-    nextSequentialId(store.dividas, 'idDivida', 'DIV');
+  openModal('modal-divida');
+  document.getElementById('div-fornecedor').focus();
+}
+
+function openEditDividaModal(idDivida) {
+  if (!isAdmin()) return;
+  const divida = store.dividas.find((d) => d.idDivida === idDivida);
+  if (!divida) return;
+
+  document.getElementById('form-divida').reset();
+  document.getElementById('div-edit-id').value = divida.idDivida;
+  document.getElementById('modal-divida-title').textContent = `Editar Dívida ${divida.idDivida}`;
+  document.querySelector('#modal-divida .modal-subtitle').textContent =
+    `Alterar dados de ${divida.fornecedor}`;
+  document.getElementById('btn-submit-divida').textContent = 'Salvar Alterações';
+
+  document.getElementById('div-fornecedor').value = divida.fornecedor;
+  document.getElementById('div-descricao').value = divida.descricao;
+  document.getElementById('div-data').value = brToISOInput(divida.dataCompra) || toISODateInput();
+  document.getElementById('div-valor').value = divida.valorTotal.toFixed(2);
+
   openModal('modal-divida');
   document.getElementById('div-fornecedor').focus();
 }
@@ -488,6 +514,24 @@ function bindEvents() {
     if (action === 'pagar-from-ext') {
       closeModal('modal-extrato');
       openPagamentoModal(id);
+    } else if (action === 'edit-divida') {
+      closeModal('modal-extrato');
+      openEditDividaModal(id);
+    } else if (action === 'delete-divida') {
+      if (!confirm(`Deseja realmente EXCLUIR a dívida ${id} e todos os pagamentos vinculados a ela? Esta ação não pode ser desfeita.`)) {
+        return;
+      }
+      try {
+        target.disabled = true;
+        const res = await deleteDivida(id);
+        setStoreData(res.dividas, res.pagamentos);
+        renderAll();
+        closeModal('modal-extrato');
+        showToast(`Dívida ${id} excluída.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+        target.disabled = false;
+      }
     } else if (action === 'copy-extrato') {
       const text = buildExtratoText(id);
       try {
@@ -530,29 +574,38 @@ function bindEvents() {
     }
   });
 
-  // Submit Nova Dívida
+  // Submit Nova / Editar Dívida
   document.getElementById('form-divida').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btn-submit-divida');
+    const editId = document.getElementById('div-edit-id').value.trim();
     btn.disabled = true;
     btn.textContent = 'Salvando...';
 
     try {
-      const res = await createDivida({
+      const payload = {
         fornecedor: document.getElementById('div-fornecedor').value,
         descricao: document.getElementById('div-descricao').value,
         dataCompra: document.getElementById('div-data').value,
         valorTotal: document.getElementById('div-valor').value
-      });
+      };
+
+      const res = editId
+        ? await updateDivida({ idDivida: editId, ...payload })
+        : await createDivida(payload);
+
       setStoreData(res.dividas, res.pagamentos);
       renderAll();
       closeModal('modal-divida');
-      showToast(`Dívida ${res.createdId} cadastrada com sucesso!`, 'success');
+      showToast(
+        editId ? `Dívida ${editId} atualizada com sucesso!` : `Dívida ${res.createdId} cadastrada com sucesso!`,
+        'success'
+      );
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Salvar Dívida';
+      btn.textContent = editId ? 'Salvar Alterações' : 'Salvar Dívida';
     }
   });
 

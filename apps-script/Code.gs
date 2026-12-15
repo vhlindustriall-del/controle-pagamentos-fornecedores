@@ -268,6 +268,14 @@ function doPost(e) {
       authenticate_(ss, body.authUser, body.authPassHash, true);
       return jsonResponse_(handleCreateDivida_(body));
     }
+    if (action === 'updateDivida') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
+      return jsonResponse_(handleUpdateDivida_(body));
+    }
+    if (action === 'deleteDivida') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
+      return jsonResponse_(handleDeleteDivida_(body));
+    }
     if (action === 'createPagamento') {
       authenticate_(ss, body.authUser, body.authPassHash, true);
       return jsonResponse_(handleCreatePagamento_(body));
@@ -384,6 +392,77 @@ function handleCreateDivida_(body) {
 
   SpreadsheetApp.flush();
   return Object.assign({ createdId: idDivida }, readAllData_());
+}
+
+function handleUpdateDivida_(body) {
+  const idDivida = String(body.idDivida || '').trim();
+  const fornecedor = sanitizeFormulaInput_(body.fornecedor);
+  const descricao = sanitizeFormulaInput_(body.descricao);
+  const valorTotal = parseNumber_(body.valorTotal);
+  const dataCompra = parseDateInput_(body.dataCompra);
+
+  if (!idDivida) throw new Error('ID da dívida é obrigatório.');
+  if (!fornecedor) throw new Error('Fornecedor é obrigatório.');
+  if (!descricao) throw new Error('Descrição é obrigatória.');
+  if (valorTotal <= 0) throw new Error('Valor total deve ser maior que zero.');
+
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName(SHEET_DIVIDAS);
+  const lastRow = getLastFilledRowByColA_(sheet);
+
+  if (lastRow >= 2) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() === idDivida) {
+        const totalPago = parseNumber_(rows[i][5]);
+        if (valorTotal + 0.001 < totalPago) {
+          throw new Error('O valor total não pode ser menor que o total já pago (R$ ' + totalPago.toFixed(2).replace('.', ',') + ').');
+        }
+        const rowNum = i + 2;
+        sheet.getRange(rowNum, 2, 1, 4).setValues([[fornecedor, descricao, dataCompra, valorTotal]]);
+        sheet.getRange(rowNum, 4).setNumberFormat('dd/mm/yyyy');
+        sheet.getRange(rowNum, 5).setNumberFormat('"R$" #,##0.00');
+        SpreadsheetApp.flush();
+        return Object.assign({ updatedId: idDivida }, readAllData_());
+      }
+    }
+  }
+
+  throw new Error('Dívida ' + idDivida + ' não encontrada.');
+}
+
+function handleDeleteDivida_(body) {
+  const idDivida = String(body.idDivida || '').trim();
+  if (!idDivida) throw new Error('ID da dívida é obrigatório.');
+
+  const ss = getSpreadsheet_();
+  const sheetDividas = ss.getSheetByName(SHEET_DIVIDAS);
+  const sheetPagamentos = ss.getSheetByName(SHEET_PAGAMENTOS);
+
+  // Remove pagamentos vinculados (de baixo para cima para manter os índices)
+  const lastPagRow = getLastFilledRowByColA_(sheetPagamentos);
+  if (lastPagRow >= 2) {
+    const pagIds = sheetPagamentos.getRange(2, 2, lastPagRow - 1, 1).getValues();
+    for (let i = pagIds.length - 1; i >= 0; i--) {
+      if (String(pagIds[i][0]).trim() === idDivida) {
+        sheetPagamentos.deleteRow(i + 2);
+      }
+    }
+  }
+
+  const lastDivRow = getLastFilledRowByColA_(sheetDividas);
+  if (lastDivRow >= 2) {
+    const divIds = sheetDividas.getRange(2, 1, lastDivRow - 1, 1).getValues();
+    for (let i = 0; i < divIds.length; i++) {
+      if (String(divIds[i][0]).trim() === idDivida) {
+        sheetDividas.deleteRow(i + 2);
+        SpreadsheetApp.flush();
+        return Object.assign({ deletedId: idDivida }, readAllData_());
+      }
+    }
+  }
+
+  throw new Error('Dívida ' + idDivida + ' não encontrada.');
 }
 
 function handleCreatePagamento_(body) {

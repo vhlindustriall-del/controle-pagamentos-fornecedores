@@ -287,6 +287,74 @@ export async function createDivida({ fornecedor, descricao, dataCompra, valorTot
   };
 }
 
+export async function updateDivida({ idDivida, fornecedor, descricao, dataCompra, valorTotal }) {
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'updateDivida',
+      ...getAuthPayload(),
+      idDivida,
+      fornecedor,
+      descricao,
+      dataCompra,
+      valorTotal
+    });
+  }
+
+  const { dividas, pagamentos } = loadDemoRaw();
+  const target = dividas.find((d) => d.idDivida === idDivida);
+  if (!target) throw new Error(`Dívida ${idDivida} não encontrada.`);
+
+  const valor = parseBRL(valorTotal);
+  if (valor <= 0) throw new Error('O valor total deve ser maior que zero.');
+
+  const totalPago = pagamentos
+    .filter((p) => p.idDivida === idDivida)
+    .reduce((acc, p) => acc + (Number(p.valorPago) || 0), 0);
+  if (valor + 0.001 < totalPago) {
+    throw new Error(`O valor total não pode ser menor que o total já pago (${totalPago.toFixed(2)}).`);
+  }
+
+  target.fornecedor = fornecedor.trim();
+  target.descricao = descricao.trim();
+  target.dataCompra = isoToBR(dataCompra);
+  target.valorTotal = valor;
+
+  saveDemoRaw(dividas, pagamentos);
+  return {
+    ok: true,
+    updatedId: idDivida,
+    dividas: computeDerivedDividas(dividas, pagamentos),
+    pagamentos
+  };
+}
+
+export async function deleteDivida(idDivida) {
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'deleteDivida',
+      ...getAuthPayload(),
+      idDivida
+    });
+  }
+
+  const { dividas, pagamentos } = loadDemoRaw();
+  const filteredDivs = dividas.filter((d) => d.idDivida !== idDivida);
+  if (filteredDivs.length === dividas.length) {
+    throw new Error(`Dívida ${idDivida} não encontrada.`);
+  }
+  const filteredPags = pagamentos.filter((p) => p.idDivida !== idDivida);
+
+  saveDemoRaw(filteredDivs, filteredPags);
+  return {
+    ok: true,
+    deletedId: idDivida,
+    dividas: computeDerivedDividas(filteredDivs, filteredPags),
+    pagamentos: filteredPags
+  };
+}
+
 export async function createPagamento({ idDivida, dataPagamento, valorPago, formaPagamento, observacao }) {
   const endpoint = getActiveEndpoint();
   if (endpoint) {
