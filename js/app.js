@@ -37,8 +37,10 @@ function applySession(user) {
 
   sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
   document.body.classList.toggle('role-padrao', user.papel !== 'admin');
-  document.getElementById('user-role-badge').textContent =
-    `${user.usuario} (${user.papel === 'admin' ? 'Admin' : 'Visualização'})`;
+  const roleText = `${user.usuario} (${user.papel === 'admin' ? 'Admin' : 'Visualização'})`;
+  document.getElementById('user-role-badge').textContent = roleText;
+  const menuInfo = document.getElementById('menu-user-info');
+  if (menuInfo) menuInfo.textContent = `Conectado: ${roleText}`;
 
   authScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
@@ -246,6 +248,32 @@ function bindEvents() {
   document.getElementById('btn-logout').addEventListener('click', () => {
     applySession(null);
     showToast('Você saiu do sistema.');
+  });
+
+  // Menu Sanduíche do Cabeçalho
+  const menuToggleBtn = document.getElementById('btn-menu-toggle');
+  const headerDropdown = document.getElementById('header-dropdown');
+  const closeHeaderMenu = () => {
+    headerDropdown.classList.add('hidden');
+    menuToggleBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  menuToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = headerDropdown.classList.toggle('hidden');
+    menuToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  headerDropdown.addEventListener('click', (e) => {
+    if (e.target.closest('.menu-item')) {
+      closeHeaderMenu();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.header-menu-wrap')) {
+      closeHeaderMenu();
+    }
   });
 
   // Gerenciador de Usuários (Somente Admin)
