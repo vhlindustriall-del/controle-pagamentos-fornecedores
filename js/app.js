@@ -1,7 +1,17 @@
-import { createDivida, createPagamento, deletePagamento, fetchAllData, importDemoDividasFromCSV } from './api.js';
+import {
+  createDivida,
+  createPagamento,
+  deletePagamento,
+  deleteUser,
+  fetchAllData,
+  importDemoDividasFromCSV,
+  listUsers,
+  loginUser,
+  saveUser
+} from './api.js';
 import { getApiUrl, setApiUrl, STORAGE_KEYS } from './config.js';
-import { getPagamentosByDivida, setStoreData, store } from './store.js';
-import { renderAll, renderConnectionBadge, renderExtratoModal, showToast } from './ui.js';
+import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
+import { renderAll, renderConnectionBadge, renderExtratoModal, renderUsersList, showToast } from './ui.js';
 import { exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
 
 function openModal(id) {
@@ -10,6 +20,51 @@ function openModal(id) {
 
 function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
+}
+
+function applySession(user) {
+  store.currentUser = user;
+  const authScreen = document.getElementById('auth-screen');
+  const appShell = document.getElementById('app-shell');
+
+  if (!user) {
+    sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+    document.body.classList.remove('role-padrao');
+    authScreen.classList.remove('hidden');
+    appShell.classList.add('hidden');
+    return;
+  }
+
+  sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
+  document.body.classList.toggle('role-padrao', user.papel !== 'admin');
+  document.getElementById('user-role-badge').textContent =
+    `${user.usuario} (${user.papel === 'admin' ? 'Admin' : 'Visualização'})`;
+
+  authScreen.classList.add('hidden');
+  appShell.classList.remove('hidden');
+}
+
+function resetUserForm() {
+  document.getElementById('form-user').reset();
+  const nomeInput = document.getElementById('usr-nome');
+  nomeInput.readOnly = false;
+  document.getElementById('usr-senha-hint').textContent = '(obrigatória)';
+  document.getElementById('btn-user-cancel-edit').classList.add('hidden');
+  document.getElementById('btn-user-save').style.gridColumn = '1 / -1';
+  document.getElementById('btn-user-save').textContent = 'Salvar Usuário';
+}
+
+async function openUsersModal() {
+  if (!isAdmin()) return;
+  resetUserForm();
+  openModal('modal-users');
+  try {
+    const res = await listUsers();
+    store.users = res.users || [];
+    renderUsersList(store.users);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 function applyViewMode(mode) {
@@ -52,6 +107,7 @@ async function syncData(silent = false) {
 }
 
 function openNewDividaModal() {
+  if (!isAdmin()) return;
   document.getElementById('form-divida').reset();
   document.getElementById('div-data').value = toISODateInput();
   document.getElementById('preview-next-div-id').textContent =
@@ -61,6 +117,7 @@ function openNewDividaModal() {
 }
 
 function openPagamentoModal(idDivida) {
+  if (!isAdmin()) return;
   const divida = store.dividas.find((d) => d.idDivida === idDivida);
   if (!divida || divida.saldoDevedor <= 0) return;
 
@@ -159,6 +216,94 @@ async function copyTextToClipboard(text) {
 }
 
 function bindEvents() {
+  // Login & Logout
+  document.getElementById('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('login-error');
+    const btn = document.getElementById('btn-login-submit');
+    errBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Entrando...';
+
+    try {
+      const usuario = document.getElementById('login-usuario').value;
+      const senha = document.getElementById('login-senha').value;
+      const user = await loginUser(usuario, senha);
+      document.getElementById('form-login').reset();
+      applySession(user);
+      renderConnectionBadge();
+      await syncData(true);
+      showToast(`Bem-vindo, ${user.usuario}!`, 'success');
+    } catch (err) {
+      errBox.textContent = err.message || 'Usuário ou senha inválidos.';
+      errBox.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+    }
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    applySession(null);
+    showToast('Você saiu do sistema.');
+  });
+
+  // Gerenciador de Usuários (Somente Admin)
+  document.getElementById('btn-users').addEventListener('click', openUsersModal);
+  document.getElementById('btn-user-cancel-edit').addEventListener('click', resetUserForm);
+
+  document.getElementById('form-user').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-user-save');
+    btn.disabled = true;
+    try {
+      const res = await saveUser({
+        usuario: document.getElementById('usr-nome').value,
+        senha: document.getElementById('usr-senha').value,
+        papel: document.getElementById('usr-papel').value,
+        ativo: document.getElementById('usr-ativo').value === 'true'
+      });
+      store.users = res.users || [];
+      renderUsersList(store.users);
+      resetUserForm();
+      showToast('Usuário salvo com sucesso!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('users-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-user-action]');
+    if (!btn) return;
+    const { userAction, username } = btn.dataset;
+    const target = store.users.find((u) => u.usuario === username);
+    if (!target) return;
+
+    if (userAction === 'edit') {
+      document.getElementById('usr-nome').value = target.usuario;
+      document.getElementById('usr-nome').readOnly = true;
+      document.getElementById('usr-senha').value = '';
+      document.getElementById('usr-senha-hint').textContent = '(opcional — deixe em branco para manter)';
+      document.getElementById('usr-papel').value = target.papel;
+      document.getElementById('usr-ativo').value = target.ativo ? 'true' : 'false';
+      document.getElementById('btn-user-cancel-edit').classList.remove('hidden');
+      document.getElementById('btn-user-save').style.gridColumn = 'auto';
+      document.getElementById('btn-user-save').textContent = 'Atualizar Usuário';
+    } else if (userAction === 'delete') {
+      if (!confirm(`Deseja realmente excluir o usuário "${username}"?`)) return;
+      try {
+        const res = await deleteUser(username);
+        store.users = res.users || [];
+        renderUsersList(store.users);
+        showToast(`Usuário "${username}" excluído.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  });
+
   // Tema
   document.getElementById('btn-theme').addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme');
@@ -170,6 +315,7 @@ function bindEvents() {
 
   // Configurações
   const openSettings = () => {
+    if (!isAdmin()) return;
     document.getElementById('cfg-api-url').value = getApiUrl();
     openModal('modal-settings');
   };
@@ -426,7 +572,21 @@ function bindEvents() {
   const savedView = localStorage.getItem(STORAGE_KEYS.VIEW_MODE) || 'cards';
   applyTheme(savedTheme);
   applyViewMode(savedView);
-  renderConnectionBadge();
   bindEvents();
-  syncData(true);
+
+  const savedSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+  if (savedSession) {
+    try {
+      const user = JSON.parse(savedSession);
+      if (user?.usuario && user?.passHash) {
+        applySession(user);
+        renderConnectionBadge();
+        syncData(true);
+        return;
+      }
+    } catch {
+      sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+    }
+  }
+  applySession(null);
 })();

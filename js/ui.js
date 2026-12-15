@@ -1,5 +1,5 @@
 import { getApiUrl, isLocalCsvServer, isOnlineMode } from './config.js';
-import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, store } from './store.js';
+import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, isAdmin, store } from './store.js';
 import { escapeHTML, formatBRL } from './utils.js';
 
 function statusBadgeClass(status) {
@@ -87,9 +87,9 @@ export function renderDebtsList() {
 
           <div class="debt-row-actions">
             <button type="button" class="btn btn-outline" data-action="extrato" data-id="${escapeHTML(d.idDivida)}">Extrato</button>
-            <button type="button" class="btn btn-success" data-action="pagar" data-id="${escapeHTML(d.idDivida)}" ${isQuitado ? 'disabled' : ''}>
+            ${isAdmin() ? `<button type="button" class="btn btn-success" data-action="pagar" data-id="${escapeHTML(d.idDivida)}" ${isQuitado ? 'disabled' : ''}>
               ${isQuitado ? 'Quitado' : 'Pagar'}
-            </button>
+            </button>` : ''}
           </div>
         </article>
       `;
@@ -145,9 +145,9 @@ export function renderDebtsList() {
           <button type="button" class="btn btn-outline" data-action="extrato" data-id="${escapeHTML(d.idDivida)}">
             Extrato
           </button>
-          <button type="button" class="btn btn-success" data-action="pagar" data-id="${escapeHTML(d.idDivida)}" ${isQuitado ? 'disabled' : ''}>
+          ${isAdmin() ? `<button type="button" class="btn btn-success" data-action="pagar" data-id="${escapeHTML(d.idDivida)}" ${isQuitado ? 'disabled' : ''}>
             ${isQuitado ? 'Quitado' : 'Pagar'}
-          </button>
+          </button>` : ''}
         </div>
       </article>
     `;
@@ -179,9 +179,9 @@ export function renderExtratoModal(idDivida) {
           </div>
           ${p.observacao ? `<div class="history-obs">${escapeHTML(p.observacao)}</div>` : ''}
         </div>
-        <button type="button" class="btn-danger-ghost" data-action="delete-pag" data-pag-id="${escapeHTML(p.idPagamento)}">
+        ${isAdmin() ? `<button type="button" class="btn-danger-ghost" data-action="delete-pag" data-pag-id="${escapeHTML(p.idPagamento)}">
           Excluir
-        </button>
+        </button>` : ''}
       </div>
     `).join('');
 
@@ -234,7 +234,7 @@ export function renderExtratoModal(idDivida) {
 
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <strong style="font-size:0.92rem;">Histórico de Pagamentos (${pagamentos.length})</strong>
-      ${!isQuitado ? `<button type="button" class="btn btn-success" style="min-height:38px;padding:0 12px;font-size:0.84rem;" data-action="pagar-from-ext" data-id="${escapeHTML(divida.idDivida)}">+ Novo Pagamento</button>` : ''}
+      ${isAdmin() && !isQuitado ? `<button type="button" class="btn btn-success" style="min-height:38px;padding:0 12px;font-size:0.84rem;" data-action="pagar-from-ext" data-id="${escapeHTML(divida.idDivida)}">+ Novo Pagamento</button>` : ''}
     </div>
 
     <div class="history-list">
@@ -245,6 +245,36 @@ export function renderExtratoModal(idDivida) {
       Controle de Pagamentos — Fornecedor: <strong>${escapeHTML(divida.fornecedor)}</strong>
     </div>
   `;
+}
+
+export function renderUsersList(users) {
+  const container = document.getElementById('users-list');
+  if (!users || users.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>Nenhum usuário encontrado.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = users.map((u) => {
+    const roleLabel = u.papel === 'admin' ? 'Admin (Total)' : 'Somente Visualizar';
+    const roleClass = u.papel === 'admin' ? 'badge badge--paid' : 'badge badge--partial';
+    const statusLabel = u.ativo ? 'Ativo' : 'Inativo';
+    return `
+      <div class="history-item">
+        <div class="history-info">
+          <div class="history-top">
+            <strong>${escapeHTML(u.usuario)}</strong>
+            <span class="${roleClass}">${roleLabel}</span>
+            ${!u.ativo ? `<span class="badge badge--open">${statusLabel}</span>` : ''}
+          </div>
+          <div class="history-meta">Criado em: ${escapeHTML(u.criadoEm || '-')}</div>
+        </div>
+        <div class="user-actions-inline">
+          <button type="button" class="btn btn-outline" style="min-height:34px;padding:0 10px;font-size:0.8rem;" data-user-action="edit" data-username="${escapeHTML(u.usuario)}">Editar</button>
+          <button type="button" class="btn-danger-ghost" data-user-action="delete" data-username="${escapeHTML(u.usuario)}">Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 export function renderAll() {

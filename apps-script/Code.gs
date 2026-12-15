@@ -13,6 +13,63 @@
 const SPREADSHEET_ID = '1SuMLo-rSmXzx4sYjYs0qFnaOvM06nQYTCTf-ySYVsD8';
 const SHEET_DIVIDAS = 'Dividas';
 const SHEET_PAGAMENTOS = 'Pagamentos';
+const SHEET_USUARIOS = 'Usuarios';
+
+function sha256Hex_(text) {
+  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text || ''), Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}
+
+function ensureUsersSheet_(ss) {
+  let sheet = ss.getSheetByName(SHEET_USUARIOS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_USUARIOS);
+    sheet.getRange(1, 1, 1, 5).setValues([['Usuario', 'Senha_Hash', 'Papel', 'Ativo', 'Criado_Em']]);
+    sheet.getRange(2, 1, 1, 5).setValues([['admin', sha256Hex_('admin123'), 'admin', 'Sim', formatDateBR_(new Date())]]);
+    SpreadsheetApp.flush();
+  }
+  return sheet;
+}
+
+function getAllUsers_(ss) {
+  const sheet = ensureUsersSheet_(ss);
+  const lastRow = getLastFilledRowByColA_(sheet);
+  const users = [];
+  if (lastRow >= 2) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const u = String(rows[i][0] || '').trim().toLowerCase();
+      if (!u) continue;
+      users.push({
+        rowIndex: i + 2,
+        usuario: u,
+        senhaHash: String(rows[i][1] || '').trim(),
+        papel: String(rows[i][2] || 'padrao').trim() === 'admin' ? 'admin' : 'padrao',
+        ativo: String(rows[i][3] || 'Sim').trim().toLowerCase() !== 'não' && String(rows[i][3] || 'Sim').trim().toLowerCase() !== 'nao',
+        criadoEm: formatDateBR_(rows[i][4])
+      });
+    }
+  }
+  return { sheet: sheet, users: users };
+}
+
+function authenticate_(ss, username, passHash, requireAdmin) {
+  const u = String(username || '').trim().toLowerCase();
+  const h = String(passHash || '').trim();
+  if (!u || !h) throw new Error('Autenticação necessária.');
+  const { users } = getAllUsers_(ss);
+  const found = users.find(function (item) { return item.usuario === u; });
+  if (!found || !found.ativo || found.senhaHash !== h) {
+    throw new Error('Usuário ou senha inválidos (ou usuário inativo).');
+  }
+  if (requireAdmin && found.papel !== 'admin') {
+    throw new Error('Acesso negado: apenas administradores podem realizar esta ação.');
+  }
+  return { usuario: found.usuario, papel: found.papel };
+}
 
 function getSpreadsheet_() {
   const active = SpreadsheetApp.getActiveSpreadsheet();
@@ -182,14 +239,41 @@ function doPost(e) {
     const raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
     const action = body.action;
+    const ss = getSpreadsheet_();
+
+    if (action === 'login') {
+      const user = authenticate_(ss, body.usuario, body.senhaHash, false);
+      return jsonResponse_({ ok: true, user: user });
+    }
+    if (action === 'listUsers') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
+      const { users } = getAllUsers_(ss);
+      return jsonResponse_({
+        ok: true,
+        users: users.map(function (u) {
+          return { usuario: u.usuario, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm };
+        })
+      });
+    }
+    if (action === 'saveUser') {
+      const admin = authenticate_(ss, body.authUser, body.authPassHash, true);
+      return jsonResponse_(handleSaveUser_(ss, body, admin));
+    }
+    if (action === 'deleteUser') {
+      const admin = authenticate_(ss, body.authUser, body.authPassHash, true);
+      return jsonResponse_(handleDeleteUser_(ss, body, admin));
+    }
 
     if (action === 'createDivida') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
       return jsonResponse_(handleCreateDivida_(body));
     }
     if (action === 'createPagamento') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
       return jsonResponse_(handleCreatePagamento_(body));
     }
     if (action === 'deletePagamento') {
+      authenticate_(ss, body.authUser, body.authPassHash, true);
       return jsonResponse_(handleDeletePagamento_(body));
     }
 
@@ -199,6 +283,64 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function handleSaveUser_(ss, body, admin) {
+  const usuario = String(body.usuario || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const papel = body.papel === 'admin' ? 'admin' : 'padrao';
+  const ativo = body.ativo !== false;
+  const senhaHash = String(body.senhaHash || '').trim();
+
+  if (!usuario) throw new Error('Nome de usuário inválido.');
+
+  const { sheet, users } = getAllUsers_(ss);
+  const existing = users.find(function (u) { return u.usuario === usuario; });
+
+  if (existing) {
+    if (existing.usuario === admin.usuario && (!ativo || papel !== 'admin')) {
+      throw new Error('Você não pode remover seu próprio acesso de administrador.');
+    }
+    const newHash = senhaHash || existing.senhaHash;
+    sheet.getRange(existing.rowIndex, 2, 1, 3).setValues([[newHash, papel, ativo ? 'Sim' : 'Não']]);
+  } else {
+    if (!senhaHash) throw new Error('Senha é obrigatória para criar um novo usuário.');
+    const nextRow = getLastFilledRowByColA_(sheet) + 1;
+    sheet.getRange(nextRow, 1, 1, 5).setValues([[usuario, senhaHash, papel, ativo ? 'Sim' : 'Não', formatDateBR_(new Date())]]);
+  }
+
+  SpreadsheetApp.flush();
+  const updated = getAllUsers_(ss).users;
+  return {
+    ok: true,
+    users: updated.map(function (u) {
+      return { usuario: u.usuario, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm };
+    })
+  };
+}
+
+function handleDeleteUser_(ss, body, admin) {
+  const usuario = String(body.usuario || '').trim().toLowerCase();
+  if (!usuario) throw new Error('Usuário é obrigatório.');
+  if (usuario === admin.usuario) throw new Error('Você não pode excluir o usuário logado.');
+
+  const { sheet, users } = getAllUsers_(ss);
+  const target = users.find(function (u) { return u.usuario === usuario; });
+  if (!target) throw new Error('Usuário não encontrado.');
+
+  const activeAdmins = users.filter(function (u) { return u.papel === 'admin' && u.ativo; });
+  if (target.papel === 'admin' && target.ativo && activeAdmins.length <= 1) {
+    throw new Error('Não é possível excluir o único administrador ativo.');
+  }
+
+  sheet.deleteRow(target.rowIndex);
+  SpreadsheetApp.flush();
+  const updated = getAllUsers_(ss).users;
+  return {
+    ok: true,
+    users: updated.map(function (u) {
+      return { usuario: u.usuario, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm };
+    })
+  };
 }
 
 function sanitizeFormulaInput_(val) {

@@ -1,5 +1,36 @@
 import { getApiUrl, isLocalCsvServer, STORAGE_KEYS } from './config.js';
-import { isoToBR, nextSequentialId, parseBRL } from './utils.js';
+import { store } from './store.js';
+import { isoToBR, nextSequentialId, parseBRL, sha256Hex } from './utils.js';
+
+const DEFAULT_ADMIN_HASH = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'; // admin123
+
+function loadDemoUsers() {
+  const raw = localStorage.getItem(STORAGE_KEYS.DEMO_USERS);
+  if (raw) return JSON.parse(raw);
+  const initial = [
+    {
+      usuario: 'admin',
+      senhaHash: DEFAULT_ADMIN_HASH,
+      papel: 'admin',
+      ativo: true,
+      criadoEm: isoToBR(new Date().toISOString().slice(0, 10))
+    }
+  ];
+  localStorage.setItem(STORAGE_KEYS.DEMO_USERS, JSON.stringify(initial));
+  return initial;
+}
+
+function saveDemoUsers(users) {
+  localStorage.setItem(STORAGE_KEYS.DEMO_USERS, JSON.stringify(users));
+}
+
+function getAuthPayload() {
+  if (!store.currentUser) throw new Error('Sessão expirada. Faça login novamente.');
+  return {
+    authUser: store.currentUser.usuario,
+    authPassHash: store.currentUser.passHash
+  };
+}
 
 const INITIAL_DEMO_DIVIDAS = [
   {
@@ -96,6 +127,116 @@ function getActiveEndpoint() {
   return null;
 }
 
+export async function loginUser(usuario, senha) {
+  const senhaHash = await sha256Hex(senha);
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    const res = await requestEndpoint(endpoint, 'POST', {
+      action: 'login',
+      usuario,
+      senhaHash
+    });
+    return { ...res.user, passHash: senhaHash };
+  }
+
+  const users = loadDemoUsers();
+  const u = String(usuario || '').trim().toLowerCase();
+  const found = users.find((item) => item.usuario === u);
+  if (!found || !found.ativo || found.senhaHash !== senhaHash) {
+    throw new Error('Usuário ou senha inválidos (ou usuário inativo).');
+  }
+  return { usuario: found.usuario, papel: found.papel, passHash: senhaHash };
+}
+
+export async function listUsers() {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', { action: 'listUsers', ...auth });
+  }
+
+  const users = loadDemoUsers();
+  return {
+    ok: true,
+    users: users.map(({ usuario, papel, ativo, criadoEm }) => ({ usuario, papel, ativo, criadoEm }))
+  };
+}
+
+export async function saveUser({ usuario, senha, papel, ativo }) {
+  const auth = getAuthPayload();
+  const senhaHash = senha ? await sha256Hex(senha) : '';
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'saveUser',
+      ...auth,
+      usuario,
+      senhaHash,
+      papel,
+      ativo
+    });
+  }
+
+  const users = loadDemoUsers();
+  const clean = String(usuario || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!clean) throw new Error('Nome de usuário inválido.');
+
+  const existing = users.find((u) => u.usuario === clean);
+  if (existing) {
+    if (existing.usuario === auth.authUser && (!ativo || papel !== 'admin')) {
+      throw new Error('Você não pode remover seu próprio acesso de administrador.');
+    }
+    existing.papel = papel === 'admin' ? 'admin' : 'padrao';
+    existing.ativo = ativo !== false;
+    if (senhaHash) existing.senhaHash = senhaHash;
+  } else {
+    if (!senhaHash) throw new Error('Senha é obrigatória para criar um novo usuário.');
+    users.push({
+      usuario: clean,
+      senhaHash,
+      papel: papel === 'admin' ? 'admin' : 'padrao',
+      ativo: ativo !== false,
+      criadoEm: isoToBR(new Date().toISOString().slice(0, 10))
+    });
+  }
+
+  saveDemoUsers(users);
+  return {
+    ok: true,
+    users: users.map(({ usuario: u, papel: p, ativo: a, criadoEm: c }) => ({ usuario: u, papel: p, ativo: a, criadoEm: c }))
+  };
+}
+
+export async function deleteUser(usuario) {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'deleteUser',
+      ...auth,
+      usuario
+    });
+  }
+
+  const users = loadDemoUsers();
+  const clean = String(usuario || '').trim().toLowerCase();
+  if (clean === auth.authUser) throw new Error('Você não pode excluir o usuário logado.');
+  const target = users.find((u) => u.usuario === clean);
+  if (!target) throw new Error('Usuário não encontrado.');
+
+  const activeAdmins = users.filter((u) => u.papel === 'admin' && u.ativo);
+  if (target.papel === 'admin' && target.ativo && activeAdmins.length <= 1) {
+    throw new Error('Não é possível excluir o único administrador ativo.');
+  }
+
+  const filtered = users.filter((u) => u.usuario !== clean);
+  saveDemoUsers(filtered);
+  return {
+    ok: true,
+    users: filtered.map(({ usuario: u, papel: p, ativo: a, criadoEm: c }) => ({ usuario: u, papel: p, ativo: a, criadoEm: c }))
+  };
+}
+
 export async function fetchAllData() {
   const endpoint = getActiveEndpoint();
   if (endpoint) {
@@ -115,6 +256,7 @@ export async function createDivida({ fornecedor, descricao, dataCompra, valorTot
   if (endpoint) {
     return requestEndpoint(endpoint, 'POST', {
       action: 'createDivida',
+      ...getAuthPayload(),
       fornecedor,
       descricao,
       dataCompra,
@@ -150,6 +292,7 @@ export async function createPagamento({ idDivida, dataPagamento, valorPago, form
   if (endpoint) {
     return requestEndpoint(endpoint, 'POST', {
       action: 'createPagamento',
+      ...getAuthPayload(),
       idDivida,
       dataPagamento,
       valorPago,
@@ -194,6 +337,7 @@ export async function deletePagamento(idPagamento) {
   if (endpoint) {
     return requestEndpoint(endpoint, 'POST', {
       action: 'deletePagamento',
+      ...getAuthPayload(),
       idPagamento
     });
   }

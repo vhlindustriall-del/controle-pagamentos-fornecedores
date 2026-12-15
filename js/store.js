@@ -3,12 +3,18 @@ import { brToSortKey } from './utils.js';
 export const store = {
   dividas: [],
   pagamentos: [],
+  users: [],
+  currentUser: null,
   filterStatus: 'Todos',
   searchQuery: '',
   viewMode: 'cards',
   selectedDividaId: null,
   loading: false
 };
+
+export function isAdmin() {
+  return store.currentUser?.papel === 'admin';
+}
 
 export function setStoreData(dividas, pagamentos) {
   store.dividas = Array.isArray(dividas) ? dividas : [];

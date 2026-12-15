@@ -6,8 +6,10 @@ export const STORAGE_KEYS = {
   FORCE_DEMO: 'cp_fornecedores_force_demo',
   THEME: 'cp_fornecedores_theme',
   VIEW_MODE: 'cp_fornecedores_view_mode',
+  SESSION: 'cp_fornecedores_session',
   DEMO_DIVIDAS: 'cp_fornecedores_demo_dividas',
-  DEMO_PAGAMENTOS: 'cp_fornecedores_demo_pagamentos'
+  DEMO_PAGAMENTOS: 'cp_fornecedores_demo_pagamentos',
+  DEMO_USERS: 'cp_fornecedores_demo_users'
 };
 
 export function getApiUrl() {
