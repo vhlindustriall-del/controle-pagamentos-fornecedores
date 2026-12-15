@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Controle de Pagamentos — Fornecedores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Pagamentos em Carteira</h1>
+            <button type="button" id="btn-connection-badge" class="connection-badge" title="Configurar conexão com Google Sheets">
+              <span class="status-dot"></span>
+              <span id="connection-label">Modo Demo Local</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="btn-sync" class="icon-btn" aria-label="Sincronizar dados" title="Atualizar dados">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-theme" class="icon-btn" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+            <svg id="icon-sun" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações da Planilha / CSV">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Dashboard Resumo -->
+      <section class="summary-grid" aria-label="Resumo financeiro">
+        <article class="summary-card">
+          <span class="summary-label">Total Geral em Dívidas</span>
+          <strong class="summary-value" id="kpi-total-dividas">R$ 0,00</strong>
+          <span class="summary-sub" id="kpi-count-dividas">0 registros</span>
+        </article>
+        <article class="summary-card summary-card--paid">
+          <span class="summary-label">Total Já Amortizado</span>
+          <strong class="summary-value" id="kpi-total-pago">R$ 0,00</strong>
+          <span class="summary-sub" id="kpi-percent-pago">0% quitado</span>
+        </article>
+        <article class="summary-card summary-card--balance">
+          <span class="summary-label">Saldo Devedor Total</span>
+          <strong class="summary-value" id="kpi-saldo-devedor">R$ 0,00</strong>
+          <span class="summary-sub" id="kpi-count-aberto">0 pendentes</span>
+        </article>
+      </section>
+
+      <!-- Controles: Busca, Filtros e Botão Nova Dívida -->
+      <section class="toolbar" aria-label="Filtros e ações">
+        <div class="search-row">
+          <div class="search-box">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="search-input" placeholder="Buscar por fornecedor ou descrição..." autocomplete="off" />
+          </div>
+          <button type="button" id="btn-new-divida" class="btn btn-primary btn-desktop-new">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Nova Dívida
+          </button>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="filter-pills" role="tablist" aria-label="Filtrar por status">
+            <button type="button" class="pill active" data-filter="Todos">Todos</button>
+            <button type="button" class="pill" data-filter="Em Aberto">Em Aberto</button>
+            <button type="button" class="pill" data-filter="Pago Parcialmente">Pago Parcialmente</button>
+            <button type="button" class="pill" data-filter="Quitado">Quitado</button>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-outline btn-print-main" id="btn-print-main" title="Imprimir resumo e lista de dívidas">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span>Imprimir</span>
+            </button>
+
+            <div class="view-toggle" role="group" aria-label="Modo de visualização">
+            <button type="button" class="view-btn active" id="btn-view-cards" data-view="cards" title="Visualizar em cartões">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Cartões</span>
+            </button>
+            <button type="button" class="view-btn" id="btn-view-list" data-view="list" title="Visualizar em lista">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              <span>Lista</span>
+            </button>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista de Dívidas -->
+      <section id="debts-container" class="debts-list" aria-live="polite"></section>
+    </main>
+
+    <!-- Botão Flutuante Mobile -->
+    <button type="button" id="btn-fab-new" class="fab-new" aria-label="Cadastrar nova dívida">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>Nova Dívida</span>
+    </button>
+  </div>
+
+  <!-- Modal: Nova Dívida -->
+  <div id="modal-divida" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-divida-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-divida-title">Cadastrar Nova Dívida</h2>
+          <span class="modal-subtitle">ID automático: <strong id="preview-next-div-id">DIV-002</strong></span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-divida" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-divida" class="modal-body">
+        <div class="form-group">
+          <label for="div-fornecedor">Fornecedor *</label>
+          <input type="text" id="div-fornecedor" required placeholder="Ex: Distribuidora Central Ltda" />
+        </div>
+        <div class="form-group">
+          <label for="div-descricao">Descrição da Compra *</label>
+          <input type="text" id="div-descricao" required placeholder="Ex: Lote de mercadorias NF 1042" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="div-data">Data da Compra *</label>
+            <input type="date" id="div-data" required />
+          </div>
+          <div class="form-group">
+            <label for="div-valor">Valor Total (R$) *</label>
+            <input type="number" id="div-valor" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-divida">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-divida">Salvar Dívida</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Pagamento Parcial -->
+  <div id="modal-pagamento" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pag-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-pag-title">Baixa de Pagamento</h2>
+          <span class="modal-subtitle">ID automático: <strong id="preview-next-pag-id">PAG-002</strong></span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-pagamento" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-pagamento" class="modal-body">
+        <input type="hidden" id="pag-divida-id" />
+        <div class="debt-mini-banner">
+          <div class="debt-mini-top">
+            <strong id="pag-fornecedor-label">Fornecedor</strong>
+            <span class="badge" id="pag-id-badge">DIV-001</span>
+          </div>
+          <p class="debt-mini-desc" id="pag-desc-label"></p>
+          <div class="debt-mini-balance">
+            <span>Saldo Devedor Atual:</span>
+            <strong id="pag-saldo-label">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pag-data">Data do Pagamento *</label>
+            <input type="date" id="pag-data" required />
+          </div>
+          <div class="form-group">
+            <label for="pag-valor">
+              Valor Pago (R$) *
+              <button type="button" id="btn-fill-full-balance" class="link-btn">Quitar tudo</button>
+            </label>
+            <input type="number" id="pag-valor" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
+          </div>
+        </div>
+
+        <div id="pag-security-alert" class="alert-danger hidden" role="alert">
+          O valor informado excede o saldo devedor atual desta dívida.
+        </div>
+
+        <div class="form-group">
+          <label for="pag-forma">Forma de Pagamento *</label>
+          <select id="pag-forma" required>
+            <option value="Carteira/Dinheiro" selected>Carteira/Dinheiro</option>
+            <option value="Pix">Pix</option>
+            <option value="Transferência">Transferência</option>
+            <option value="Boleto">Boleto</option>
+            <option value="Cartão">Cartão</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="pag-obs">Observação (opcional)</label>
+          <input type="text" id="pag-obs" placeholder="Ex: Recibo assinado no balcão" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-pagamento">Cancelar</button>
+          <button type="submit" class="btn btn-success" id="btn-submit-pagamento">Confirmar Pagamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Extrato Detalhado da Dívida -->
+  <div id="modal-extrato" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ext-title">
+    <div class="modal-sheet modal-sheet--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-ext-title">Extrato da Dívida</h2>
+          <span class="modal-subtitle" id="ext-subtitle">DIV-001</span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-extrato" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body" id="extrato-body">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações (Google Sheets API & CSV) -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-set-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-set-title">Conexão & Dados</h2>
+          <span class="modal-subtitle">Google Sheets + Backup CSV</span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-settings" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="cfg-api-url">URL do Web App (Google Apps Script)</label>
+          <input type="url" id="cfg-api-url" placeholder="https://script.google.com/macros/s/.../exec" />
+          <small class="help-text">
+            Cole a URL gerada após implantar <code>apps-script/Code.gs</code> na planilha <strong>Controle Pagamentos Fornecedores</strong>. Deixe em branco para usar o Modo Demo Local.
+          </small>
+        </div>
+
+        <div class="settings-actions-row">
+          <button type="button" id="btn-save-api-url" class="btn btn-primary">Salvar e Conectar</button>
+          <button type="button" id="btn-use-demo" class="btn btn-ghost">Usar Modo Demo</button>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="csv-section">
+          <h3>Importar / Exportar CSV</h3>
+          <p class="help-text">Você pode importar o arquivo <code>Controle Pagamentos Fornecedores.csv</code> no Modo Demo ou exportar os dados atuais.</p>
+          <div class="settings-actions-row">
+            <label class="btn btn-outline file-label">
+              Importar CSV
+              <input type="file" id="input-import-csv" accept=".csv" hidden />
+            </label>
+            <button type="button" id="btn-export-csv" class="btn btn-outline">Exportar Dívidas CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
