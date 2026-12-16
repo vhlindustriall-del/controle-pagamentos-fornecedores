@@ -3,12 +3,12 @@
 
   /* Light Theme */
   --brand-navy: #0a1f63;
-  --bg-page: #eaeff6;
+  --bg-page: #dce4f0;
   --bg-surface: #ffffff;
-  --bg-surface-alt: #f4f7fb;
-  --bg-hover: #e8eef6;
-  --border-color: #d6e0ec;
-  --border-strong: #b8c7da;
+  --bg-surface-alt: #eef3f9;
+  --bg-hover: #e1e8f3;
+  --border-color: #c5d3e6;
+  --border-strong: #a7bad4;
 
   --text-primary: #0b1528;
   --text-secondary: #334155;
@@ -40,12 +40,12 @@
 
 [data-theme="dark"] {
   --brand-navy: #3b82f6;
-  --bg-page: #070d1a;
+  --bg-page: #030712;
   --bg-surface: #0f172a;
-  --bg-surface-alt: #18233b;
-  --bg-hover: #1e2c48;
-  --border-color: #273857;
-  --border-strong: #3b5078;
+  --bg-surface-alt: #18243e;
+  --bg-hover: #1e2d4a;
+  --border-color: #293b5c;
+  --border-strong: #3e5580;
 
   --text-primary: #f8fafc;
   --text-secondary: #d5e0ee;
