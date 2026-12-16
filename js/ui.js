@@ -1,6 +1,6 @@
-import { getApiUrl, isLocalCsvServer, isOnlineMode } from './config.js';
-import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, isAdmin, store } from './store.js';
-import { escapeHTML, formatBRL } from './utils.js';
+import { getApiUrl, isLocalCsvServer, isOnlineMode } from './config.js?v=29';
+import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, isAdmin, store } from './store.js?v=29';
+import { escapeHTML, formatBRL } from './utils.js?v=29';
 
 function statusBadgeClass(status) {
   if (status === 'Quitado') return 'badge badge--paid';
@@ -122,7 +122,7 @@ export function renderPrintReport(items) {
           <th>ID</th>
           <th>Fornecedor</th>
           <th>Descrição</th>
-          <th>Data</th>
+          <th>Vencimento</th>
           <th class="num">Original</th>
           <th class="num">Pago</th>
           <th class="num">Saldo</th>
@@ -175,7 +175,7 @@ export function renderDebtsList() {
               <strong>${escapeHTML(d.fornecedor)}</strong>
               <span class="${statusBadgeClass(d.status)}">${escapeHTML(d.status)}</span>
             </div>
-            <div class="debt-row-sub">${escapeHTML(d.descricao)} • Compra: ${escapeHTML(d.dataCompra)} (${pct}% pago)</div>
+            <div class="debt-row-sub">${escapeHTML(d.descricao)} • Vencimento: ${escapeHTML(d.dataCompra)} (${pct}% pago)</div>
           </div>
 
           <div class="progress-wrap">
@@ -216,7 +216,7 @@ export function renderDebtsList() {
             <h3 class="debt-supplier">${escapeHTML(d.fornecedor)}</h3>
             <div class="debt-meta">
               <span class="id-tag">${escapeHTML(d.idDivida)}</span>
-              <span>Compra: ${escapeHTML(d.dataCompra)}</span>
+              <span>Vencimento: ${escapeHTML(d.dataCompra)}</span>
             </div>
           </div>
           <span class="${statusBadgeClass(d.status)}">${escapeHTML(d.status)}</span>
@@ -279,7 +279,7 @@ export function renderExtratoModal(idDivida) {
     : '';
 
   document.getElementById('modal-ext-title').textContent = divida.fornecedor;
-  document.getElementById('ext-subtitle').textContent = `${divida.idDivida} • Compra em ${divida.dataCompra}`;
+  document.getElementById('ext-subtitle').textContent = `${divida.idDivida} • Vencimento: ${divida.dataCompra}`;
 
   const historyHtml = pagamentos.length === 0
     ? `<div class="empty-state"><p>Nenhum pagamento parcial registrado para esta dívida ainda.</p></div>`

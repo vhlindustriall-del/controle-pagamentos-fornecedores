@@ -17,9 +17,9 @@ import {
   saveUser,
   updateDivida,
   verifySession
-} from './api.js';
-import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js';
-import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
+} from './api.js?v=29';
+import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js?v=29';
+import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js?v=29';
 import {
   getBackupCycleCount,
   renderAll,
@@ -29,7 +29,7 @@ import {
   renderFornecedoresList,
   renderUsersList,
   showToast
-} from './ui.js';
+} from './ui.js?v=29';
 import {
   brToISOInput,
   exportDividasCSV,
@@ -39,7 +39,7 @@ import {
   parseBRL,
   parseCSV,
   toISODateInput
-} from './utils.js';
+} from './utils.js?v=29';
 
 function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
@@ -353,7 +353,7 @@ function buildExtratoText(idDivida) {
     `*EXTRATO DE PAGAMENTO - ${divida.idDivida}*`,
     `*Fornecedor:* ${divida.fornecedor}`,
     `*Descrição:* ${divida.descricao}`,
-    `*Data da Compra:* ${divida.dataCompra}`,
+    `*Vencimento:* ${divida.dataCompra}`,
     `*Status:* ${divida.status}`,
     '',
     `Valor Original: ${formatBRL(divida.valorTotal)}`,

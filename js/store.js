@@ -1,4 +1,4 @@
-import { brToSortKey } from './utils.js';
+import { brToSortKey } from './utils.js?v=29';
 
 export const store = {
   dividas: [],
