@@ -29,12 +29,13 @@ export function setStoreData(dividas, pagamentos, fornecedores) {
 }
 
 export function getDashboardSummary() {
+  const items = getFilteredDividas();
   let totalDividas = 0;
   let totalPago = 0;
   let saldoDevedor = 0;
   let pendentes = 0;
 
-  for (const d of store.dividas) {
+  for (const d of items) {
     totalDividas += Number(d.valorTotal) || 0;
     totalPago += Number(d.totalPago) || 0;
     saldoDevedor += Number(d.saldoDevedor) || 0;
@@ -48,7 +49,7 @@ export function getDashboardSummary() {
     totalPago,
     saldoDevedor,
     percentPago,
-    countTotal: store.dividas.length,
+    countTotal: items.length,
     countPendentes: pendentes
   };
 }

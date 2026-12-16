@@ -19,7 +19,7 @@ import {
   verifySession
 } from './api.js?v=29';
 import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js?v=29';
-import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js?v=29';
+import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js?v=31';
 import {
   getBackupCycleCount,
   renderAll,

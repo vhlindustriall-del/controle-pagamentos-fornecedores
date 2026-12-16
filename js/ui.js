@@ -1,5 +1,5 @@
 import { getApiUrl, isLocalCsvServer, isOnlineMode } from './config.js?v=29';
-import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, isAdmin, store } from './store.js?v=29';
+import { getDashboardSummary, getFilteredDividas, getPagamentosByDivida, isAdmin, store } from './store.js?v=31';
 import { escapeHTML, formatBRL } from './utils.js?v=29';
 
 function statusBadgeClass(status) {
