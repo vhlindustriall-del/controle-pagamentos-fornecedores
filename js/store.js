@@ -3,6 +3,7 @@ import { brToSortKey } from './utils.js';
 export const store = {
   dividas: [],
   pagamentos: [],
+  fornecedores: [],
   users: [],
   currentUser: null,
   filterStatus: 'Todos',
@@ -16,9 +17,12 @@ export function isAdmin() {
   return store.currentUser?.papel === 'admin';
 }
 
-export function setStoreData(dividas, pagamentos) {
+export function setStoreData(dividas, pagamentos, fornecedores) {
   store.dividas = Array.isArray(dividas) ? dividas : [];
   store.pagamentos = Array.isArray(pagamentos) ? pagamentos : [];
+  if (Array.isArray(fornecedores)) {
+    store.fornecedores = fornecedores;
+  }
 }
 
 export function getDashboardSummary() {

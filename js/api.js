@@ -24,6 +24,15 @@ function saveDemoUsers(users) {
   localStorage.setItem(STORAGE_KEYS.DEMO_USERS, JSON.stringify(users));
 }
 
+function loadDemoFornecedores() {
+  const raw = localStorage.getItem(STORAGE_KEYS.DEMO_FORNECEDORES);
+  return raw ? JSON.parse(raw) : [];
+}
+
+function saveDemoFornecedores(list) {
+  localStorage.setItem(STORAGE_KEYS.DEMO_FORNECEDORES, JSON.stringify(list));
+}
+
 function getAuthPayload() {
   if (!store.currentUser) throw new Error('Sessão expirada. Faça login novamente.');
   return {
@@ -251,11 +260,86 @@ export async function fetchAllData() {
   return {
     ok: true,
     dividas: computeDerivedDividas(dividas, pagamentos),
-    pagamentos
+    pagamentos,
+    fornecedores: loadDemoFornecedores()
   };
 }
 
-export async function createDivida({ fornecedor, descricao, dataCompra, valorTotal }) {
+export async function saveFornecedor({ idFornecedor, nome, contato, telefone, observacao }) {
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'saveFornecedor',
+      ...getAuthPayload(),
+      idFornecedor,
+      nome,
+      contato,
+      telefone,
+      observacao
+    });
+  }
+
+  const cleanNome = String(nome || '').trim();
+  if (!cleanNome) throw new Error('Nome do fornecedor é obrigatório.');
+
+  const list = loadDemoFornecedores();
+  let savedId = idFornecedor;
+  if (idFornecedor) {
+    const target = list.find((f) => f.idFornecedor === idFornecedor);
+    if (!target) throw new Error(`Fornecedor ${idFornecedor} não encontrado.`);
+    target.nome = cleanNome;
+    target.contato = String(contato || '').trim();
+    target.telefone = String(telefone || '').trim();
+    target.observacao = String(observacao || '').trim();
+  } else {
+    savedId = nextSequentialId(list, 'idFornecedor', 'FOR');
+    list.push({
+      idFornecedor: savedId,
+      nome: cleanNome,
+      contato: String(contato || '').trim(),
+      telefone: String(telefone || '').trim(),
+      observacao: String(observacao || '').trim(),
+      criadoEm: isoToBR(new Date().toISOString().slice(0, 10))
+    });
+  }
+
+  saveDemoFornecedores(list);
+  const { dividas, pagamentos } = loadDemoRaw();
+  return {
+    ok: true,
+    savedId,
+    dividas: computeDerivedDividas(dividas, pagamentos),
+    pagamentos,
+    fornecedores: list
+  };
+}
+
+export async function deleteFornecedor(idFornecedor) {
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'deleteFornecedor',
+      ...getAuthPayload(),
+      idFornecedor
+    });
+  }
+
+  const list = loadDemoFornecedores();
+  const filtered = list.filter((f) => f.idFornecedor !== idFornecedor);
+  if (filtered.length === list.length) throw new Error(`Fornecedor ${idFornecedor} não encontrado.`);
+  saveDemoFornecedores(filtered);
+
+  const { dividas, pagamentos } = loadDemoRaw();
+  return {
+    ok: true,
+    deletedId: idFornecedor,
+    dividas: computeDerivedDividas(dividas, pagamentos),
+    pagamentos,
+    fornecedores: filtered
+  };
+}
+
+export async function createDivida({ fornecedor, descricao, dataCompra, valorTotal, parcelas = 1, intervaloDias = 30 }) {
   const endpoint = getActiveEndpoint();
   if (endpoint) {
     return requestEndpoint(endpoint, 'POST', {
@@ -264,30 +348,55 @@ export async function createDivida({ fornecedor, descricao, dataCompra, valorTot
       fornecedor,
       descricao,
       dataCompra,
-      valorTotal
+      valorTotal,
+      parcelas,
+      intervaloDias
     });
   }
 
   const { dividas, pagamentos } = loadDemoRaw();
-  const idDivida = nextSequentialId(dividas, 'idDivida', 'DIV');
   const valor = parseBRL(valorTotal);
-
   if (valor <= 0) throw new Error('O valor total deve ser maior que zero.');
 
-  dividas.push({
-    idDivida,
-    fornecedor: fornecedor.trim(),
-    descricao: descricao.trim(),
-    dataCompra: isoToBR(dataCompra),
-    valorTotal: valor
-  });
+  const totalParcelas = Math.max(1, Math.min(60, parseInt(parcelas, 10) || 1));
+  const intervalo = Math.max(1, Math.min(365, parseInt(intervaloDias, 10) || 30));
+  const valorBase = Math.floor((valor / totalParcelas) * 100) / 100;
+
+  const [y, m, d] = String(dataCompra).split('-').map(Number);
+  const baseDate = y && m && d ? new Date(y, m - 1, d) : new Date();
+  const createdIds = [];
+
+  for (let p = 1; p <= totalParcelas; p++) {
+    const idDivida = nextSequentialId(dividas, 'idDivida', 'DIV');
+    const valorParcela = p === totalParcelas
+      ? Math.round((valor - valorBase * (totalParcelas - 1)) * 100) / 100
+      : valorBase;
+    const descParcela = totalParcelas > 1
+      ? `${descricao.trim()} (Parcela ${p}/${totalParcelas})`
+      : descricao.trim();
+
+    const dt = new Date(baseDate.getTime());
+    if (p > 1) dt.setDate(dt.getDate() + (p - 1) * intervalo);
+    const dataStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+
+    dividas.push({
+      idDivida,
+      fornecedor: fornecedor.trim(),
+      descricao: descParcela,
+      dataCompra: dataStr,
+      valorTotal: valorParcela
+    });
+    createdIds.push(idDivida);
+  }
 
   saveDemoRaw(dividas, pagamentos);
   return {
     ok: true,
-    createdId: idDivida,
+    createdId: createdIds[0],
+    createdIds,
     dividas: computeDerivedDividas(dividas, pagamentos),
-    pagamentos
+    pagamentos,
+    fornecedores: loadDemoFornecedores()
   };
 }
 

@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/variables.css?v=10" />
-  <link rel="stylesheet" href="css/styles.css?v=10" />
+  <link rel="stylesheet" href="css/variables.css?v=11" />
+  <link rel="stylesheet" href="css/styles.css?v=11" />
 </head>
 <body>
   <!-- Tela de Login -->
@@ -82,6 +82,13 @@
 
             <div id="header-dropdown" class="header-dropdown hidden" role="menu">
               <div class="menu-user-header" id="menu-user-info">Usuário</div>
+              <button type="button" id="btn-fornecedores" class="menu-item admin-only" role="menuitem">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>Fornecedores</span>
+              </button>
               <button type="button" id="btn-users" class="menu-item admin-only" role="menuitem">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -248,22 +255,39 @@
       <form id="form-divida" class="modal-body">
         <input type="hidden" id="div-edit-id" />
         <div class="form-group">
-          <label for="div-fornecedor">Fornecedor *</label>
-          <input type="text" id="div-fornecedor" required placeholder="Ex: Distribuidora Central Ltda" />
+          <label for="div-fornecedor">
+            <span>Fornecedor *</span>
+            <button type="button" id="btn-quick-fornecedor" class="link-btn">+ Cadastrar Fornecedor</button>
+          </label>
+          <input type="text" id="div-fornecedor" list="fornecedores-datalist" required placeholder="Selecione ou digite o fornecedor" autocomplete="off" />
+          <datalist id="fornecedores-datalist"></datalist>
         </div>
         <div class="form-group">
           <label for="div-descricao">Descrição da Compra *</label>
-          <input type="text" id="div-descricao" required placeholder="Ex: Lote de mercadorias NF 1042" />
+          <input type="text" id="div-descricao" required placeholder="Ex: Nota X - Lote de mercadorias" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="div-data">Data da Compra *</label>
+            <label for="div-data">Data / 1º Vencimento *</label>
             <input type="date" id="div-data" required />
           </div>
           <div class="form-group">
             <label for="div-valor">Valor Total (R$) *</label>
             <input type="number" id="div-valor" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
           </div>
+        </div>
+        <div id="div-parcelamento-box" class="parcelamento-box">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="div-parcelas">Parcelamento (x)</label>
+              <input type="number" id="div-parcelas" min="1" max="60" value="1" inputmode="numeric" />
+            </div>
+            <div class="form-group">
+              <label for="div-intervalo">Intervalo (dias)</label>
+              <input type="number" id="div-intervalo" min="1" max="365" value="30" inputmode="numeric" />
+            </div>
+          </div>
+          <div id="div-parcelas-preview" class="parcelas-preview hidden"></div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="modal-divida">Cancelar</button>
@@ -448,9 +472,53 @@
     </div>
   </div>
 
+  <!-- Modal: Cadastro de Fornecedores (Somente Admin) -->
+  <div id="modal-fornecedores" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-forn-title">
+    <div class="modal-sheet modal-sheet--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-forn-title">Cadastro de Fornecedores</h2>
+          <span class="modal-subtitle">Gerencie fornecedores, contatos e telefones</span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-fornecedores" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-fornecedor" class="user-form-card">
+          <input type="hidden" id="forn-edit-id" />
+          <div class="form-group">
+            <label for="forn-nome">Nome do Fornecedor *</label>
+            <input type="text" id="forn-nome" required placeholder="Ex: Distribuidora Central Ltda" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="forn-contato">Contato</label>
+              <input type="text" id="forn-contato" placeholder="Ex: Carlos (Vendas)" />
+            </div>
+            <div class="form-group">
+              <label for="forn-telefone">Telefone</label>
+              <input type="tel" id="forn-telefone" placeholder="Ex: (11) 99999-9999" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="forn-obs">Observação</label>
+            <input type="text" id="forn-obs" placeholder="Ex: Chave Pix, prazo padrão, etc." />
+          </div>
+          <div class="settings-actions-row">
+            <button type="button" id="btn-forn-cancel-edit" class="btn btn-ghost hidden">Cancelar Edição</button>
+            <button type="submit" id="btn-forn-save" class="btn btn-primary" style="grid-column: 1 / -1;">Salvar Fornecedor</button>
+          </div>
+        </form>
+
+        <hr class="divider" />
+        <strong style="font-size:0.92rem;">Fornecedores Cadastrados</strong>
+        <div id="fornecedores-list" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

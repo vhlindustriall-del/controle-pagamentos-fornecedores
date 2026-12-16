@@ -12,7 +12,8 @@ export const STORAGE_KEYS = {
   SESSION: 'cp_fornecedores_session',
   DEMO_DIVIDAS: 'cp_fornecedores_demo_dividas',
   DEMO_PAGAMENTOS: 'cp_fornecedores_demo_pagamentos',
-  DEMO_USERS: 'cp_fornecedores_demo_users'
+  DEMO_USERS: 'cp_fornecedores_demo_users',
+  DEMO_FORNECEDORES: 'cp_fornecedores_demo_fornecedores'
 };
 
 if (localStorage.getItem(STORAGE_KEYS.CONFIG_VER) !== CONFIG_VERSION) {

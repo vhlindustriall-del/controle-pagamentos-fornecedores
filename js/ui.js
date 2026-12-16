@@ -161,6 +161,14 @@ export function renderExtratoModal(idDivida) {
   const pagamentos = getPagamentosByDivida(idDivida);
   const pct = divida.valorTotal > 0 ? Math.min(100, Math.round((divida.totalPago / divida.valorTotal) * 100)) : 0;
   const isQuitado = divida.status === 'Quitado';
+  const fornInfo = store.fornecedores.find(
+    (f) => f.nome.toLowerCase() === divida.fornecedor.toLowerCase()
+  );
+  const fornContactLine = fornInfo
+    ? [fornInfo.contato ? `Contato: ${fornInfo.contato}` : '', fornInfo.telefone ? `Tel: ${fornInfo.telefone}` : '']
+        .filter(Boolean)
+        .join(' • ')
+    : '';
 
   document.getElementById('modal-ext-title').textContent = divida.fornecedor;
   document.getElementById('ext-subtitle').textContent = `${divida.idDivida} • Compra em ${divida.dataCompra}`;
@@ -193,6 +201,7 @@ export function renderExtratoModal(idDivida) {
         <strong>${escapeHTML(divida.descricao)}</strong>
         <span class="${statusBadgeClass(divida.status)}">${escapeHTML(divida.status)}</span>
       </div>
+      ${fornContactLine ? `<div class="history-meta">${escapeHTML(fornContactLine)}</div>` : ''}
       <div class="progress-wrap" style="margin-top:6px;">
         <div class="progress-labels">
           <span>Quitado</span>
@@ -258,6 +267,48 @@ export function renderExtratoModal(idDivida) {
   `;
 }
 
+export function renderFornecedoresDatalist() {
+  const dl = document.getElementById('fornecedores-datalist');
+  if (!dl) return;
+  const names = [...new Set([
+    ...store.fornecedores.map((f) => f.nome),
+    ...store.dividas.map((d) => d.fornecedor)
+  ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+  dl.innerHTML = names.map((n) => `<option value="${escapeHTML(n)}"></option>`).join('');
+}
+
+export function renderFornecedoresList() {
+  const container = document.getElementById('fornecedores-list');
+  if (!container) return;
+  if (!store.fornecedores || store.fornecedores.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>Nenhum fornecedor cadastrado ainda.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = store.fornecedores.map((f) => {
+    const details = [f.contato ? `Contato: ${f.contato}` : '', f.telefone ? `Tel: ${f.telefone}` : '']
+      .filter(Boolean)
+      .join(' • ');
+    return `
+      <div class="history-item">
+        <div class="history-info">
+          <div class="history-top">
+            <span class="id-tag">${escapeHTML(f.idFornecedor)}</span>
+            <strong>${escapeHTML(f.nome)}</strong>
+          </div>
+          ${details ? `<div class="history-meta">${escapeHTML(details)}</div>` : ''}
+          ${f.observacao ? `<div class="history-obs">${escapeHTML(f.observacao)}</div>` : ''}
+        </div>
+        <div class="user-actions-inline">
+          <button type="button" class="btn btn-outline" style="min-height:34px;padding:0 10px;font-size:0.8rem;" data-forn-action="edit" data-forn-id="${escapeHTML(f.idFornecedor)}">Editar</button>
+          <button type="button" class="btn-danger-ghost" data-forn-action="delete" data-forn-id="${escapeHTML(f.idFornecedor)}">Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 export function renderUsersList(users) {
   const container = document.getElementById('users-list');
   if (!users || users.length === 0) {
@@ -292,6 +343,8 @@ export function renderAll() {
   renderConnectionBadge();
   renderDashboard();
   renderDebtsList();
+  renderFornecedoresDatalist();
+  renderFornecedoresList();
 }
 
 export function showToast(message, type = 'info') {

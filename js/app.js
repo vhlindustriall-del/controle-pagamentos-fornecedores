@@ -2,18 +2,27 @@ import {
   createDivida,
   createPagamento,
   deleteDivida,
+  deleteFornecedor,
   deletePagamento,
   deleteUser,
   fetchAllData,
   importDemoDividasFromCSV,
   listUsers,
   loginUser,
+  saveFornecedor,
   saveUser,
   updateDivida
 } from './api.js';
 import { getApiUrl, setApiUrl, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
-import { renderAll, renderConnectionBadge, renderExtratoModal, renderUsersList, showToast } from './ui.js';
+import {
+  renderAll,
+  renderConnectionBadge,
+  renderExtratoModal,
+  renderFornecedoresList,
+  renderUsersList,
+  showToast
+} from './ui.js';
 import { brToISOInput, exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
 
 function openModal(id) {
@@ -126,7 +135,7 @@ async function syncData(silent = false) {
   store.loading = true;
   try {
     const res = await fetchAllData();
-    setStoreData(res.dividas, res.pagamentos);
+    setStoreData(res.dividas, res.pagamentos, res.fornecedores);
     renderAll();
     if (!silent) showToast('Dados atualizados!', 'success');
   } catch (err) {
@@ -137,10 +146,52 @@ async function syncData(silent = false) {
   }
 }
 
+function resetFornecedorForm() {
+  document.getElementById('form-fornecedor').reset();
+  document.getElementById('forn-edit-id').value = '';
+  document.getElementById('btn-forn-cancel-edit').classList.add('hidden');
+  document.getElementById('btn-forn-save').style.gridColumn = '1 / -1';
+  document.getElementById('btn-forn-save').textContent = 'Salvar Fornecedor';
+}
+
+function openFornecedoresModal() {
+  if (!isAdmin()) return;
+  resetFornecedorForm();
+  renderFornecedoresList();
+  openModal('modal-fornecedores');
+  document.getElementById('forn-nome').focus();
+}
+
+function updateParcelasPreview() {
+  const box = document.getElementById('div-parcelas-preview');
+  const editId = document.getElementById('div-edit-id').value.trim();
+  if (editId) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const valor = parseFloat(document.getElementById('div-valor').value) || 0;
+  const parcelas = Math.max(1, Math.min(60, parseInt(document.getElementById('div-parcelas').value, 10) || 1));
+  const intervalo = Math.max(1, Math.min(365, parseInt(document.getElementById('div-intervalo').value, 10) || 30));
+
+  if (parcelas <= 1 || valor <= 0) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const valorParcela = Math.floor((valor / parcelas) * 100) / 100;
+  box.textContent = `Serão lançadas ${parcelas} dívidas de ${formatBRL(valorParcela)} (Parcela 1/${parcelas} até ${parcelas}/${parcelas}), a cada ${intervalo} dias.`;
+  box.classList.remove('hidden');
+}
+
 function openNewDividaModal() {
   if (!isAdmin()) return;
   document.getElementById('form-divida').reset();
   document.getElementById('div-edit-id').value = '';
+  document.getElementById('div-parcelas').value = '1';
+  document.getElementById('div-intervalo').value = '30';
+  document.getElementById('div-parcelamento-box').classList.remove('hidden');
+  document.getElementById('div-parcelas-preview').classList.add('hidden');
   document.getElementById('modal-divida-title').textContent = 'Cadastrar Nova Dívida';
   document.querySelector('#modal-divida .modal-subtitle').innerHTML =
     `ID automático: <strong id="preview-next-div-id">${nextSequentialId(store.dividas, 'idDivida', 'DIV')}</strong>`;
@@ -157,6 +208,8 @@ function openEditDividaModal(idDivida) {
 
   document.getElementById('form-divida').reset();
   document.getElementById('div-edit-id').value = divida.idDivida;
+  document.getElementById('div-parcelamento-box').classList.add('hidden');
+  document.getElementById('div-parcelas-preview').classList.add('hidden');
   document.getElementById('modal-divida-title').textContent = `Editar Dívida ${divida.idDivida}`;
   document.querySelector('#modal-divida .modal-subtitle').textContent =
     `Alterar dados de ${divida.fornecedor}`;
@@ -327,6 +380,66 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.header-menu-wrap')) {
       closeHeaderMenu();
+    }
+  });
+
+  // Cadastro de Fornecedores (Somente Admin)
+  document.getElementById('btn-fornecedores').addEventListener('click', openFornecedoresModal);
+  document.getElementById('btn-quick-fornecedor').addEventListener('click', () => {
+    closeModal('modal-divida');
+    openFornecedoresModal();
+  });
+  document.getElementById('btn-forn-cancel-edit').addEventListener('click', resetFornecedorForm);
+
+  document.getElementById('form-fornecedor').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-forn-save');
+    btn.disabled = true;
+    try {
+      const res = await saveFornecedor({
+        idFornecedor: document.getElementById('forn-edit-id').value.trim(),
+        nome: document.getElementById('forn-nome').value,
+        contato: document.getElementById('forn-contato').value,
+        telefone: document.getElementById('forn-telefone').value,
+        observacao: document.getElementById('forn-obs').value
+      });
+      setStoreData(res.dividas, res.pagamentos, res.fornecedores);
+      renderAll();
+      resetFornecedorForm();
+      showToast('Fornecedor salvo com sucesso!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('fornecedores-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-forn-action]');
+    if (!btn) return;
+    const { fornAction, fornId } = btn.dataset;
+    const target = store.fornecedores.find((f) => f.idFornecedor === fornId);
+    if (!target) return;
+
+    if (fornAction === 'edit') {
+      document.getElementById('forn-edit-id').value = target.idFornecedor;
+      document.getElementById('forn-nome').value = target.nome;
+      document.getElementById('forn-contato').value = target.contato;
+      document.getElementById('forn-telefone').value = target.telefone;
+      document.getElementById('forn-obs').value = target.observacao;
+      document.getElementById('btn-forn-cancel-edit').classList.remove('hidden');
+      document.getElementById('btn-forn-save').style.gridColumn = 'auto';
+      document.getElementById('btn-forn-save').textContent = 'Atualizar Fornecedor';
+    } else if (fornAction === 'delete') {
+      if (!confirm(`Deseja realmente excluir o fornecedor "${target.nome}"?`)) return;
+      try {
+        const res = await deleteFornecedor(fornId);
+        setStoreData(res.dividas, res.pagamentos, res.fornecedores);
+        renderAll();
+        showToast(`Fornecedor "${target.nome}" excluído.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
   });
 
@@ -609,6 +722,11 @@ function bindEvents() {
     }
   });
 
+  // Preview de Parcelamento
+  ['div-valor', 'div-parcelas', 'div-intervalo'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', updateParcelasPreview);
+  });
+
   // Submit Nova / Editar Dívida
   document.getElementById('form-divida').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -625,15 +743,25 @@ function bindEvents() {
         valorTotal: document.getElementById('div-valor').value
       };
 
-      const res = editId
-        ? await updateDivida({ idDivida: editId, ...payload })
-        : await createDivida(payload);
+      let res;
+      if (editId) {
+        res = await updateDivida({ idDivida: editId, ...payload });
+      } else {
+        const parcelas = parseInt(document.getElementById('div-parcelas').value, 10) || 1;
+        const intervaloDias = parseInt(document.getElementById('div-intervalo').value, 10) || 30;
+        res = await createDivida({ ...payload, parcelas, intervaloDias });
+      }
 
-      setStoreData(res.dividas, res.pagamentos);
+      setStoreData(res.dividas, res.pagamentos, res.fornecedores);
       renderAll();
       closeModal('modal-divida');
+      const totalCriadas = res.createdIds?.length || 1;
       showToast(
-        editId ? `Dívida ${editId} atualizada com sucesso!` : `Dívida ${res.createdId} cadastrada com sucesso!`,
+        editId
+          ? `Dívida ${editId} atualizada com sucesso!`
+          : totalCriadas > 1
+            ? `${totalCriadas} parcelas cadastradas com sucesso!`
+            : `Dívida ${res.createdId} cadastrada com sucesso!`,
         'success'
       );
     } catch (err) {

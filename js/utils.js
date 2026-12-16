@@ -11,11 +11,10 @@ export function formatBRL(value) {
 export function parseBRL(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
   if (!val) return 0;
-  const cleaned = String(val)
-    .replace(/R\$\s?/gi, '')
-    .replace(/\./g, '')
-    .replace(',', '.')
-    .trim();
+  let cleaned = String(val).replace(/R\$\s?/gi, '').trim();
+  if (cleaned.includes(',')) {
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  }
   const parsed = parseFloat(cleaned);
   return Number.isFinite(parsed) ? parsed : 0;
 }
