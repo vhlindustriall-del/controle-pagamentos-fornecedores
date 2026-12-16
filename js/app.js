@@ -588,19 +588,40 @@ function bindEvents() {
     showToast('CSV exportado com sucesso!', 'success');
   });
 
-  // Busca & Filtros
+  // Busca & Menu Sanduíche de Status
   document.getElementById('search-input').addEventListener('input', (e) => {
     store.searchQuery = e.target.value;
     renderAll();
   });
 
-  document.querySelectorAll('.pill[data-filter]').forEach((btn) => {
+  const statusMenuBtn = document.getElementById('btn-status-menu');
+  const statusDropdown = document.getElementById('status-dropdown');
+  const closeStatusMenu = () => {
+    statusDropdown.classList.add('hidden');
+    statusMenuBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  statusMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = statusDropdown.classList.toggle('hidden');
+    statusMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  document.querySelectorAll('.status-option[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.pill[data-filter]').forEach((p) => p.classList.remove('active'));
+      document.querySelectorAll('.status-option[data-filter]').forEach((p) => p.classList.remove('active'));
       btn.classList.add('active');
       store.filterStatus = btn.dataset.filter;
+      document.getElementById('status-filter-label').textContent = btn.dataset.filter;
+      closeStatusMenu();
       renderAll();
     });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.status-menu-wrap')) {
+      closeStatusMenu();
+    }
   });
 
   // Alternar Modo de Apresentação (Cartões / Lista)
