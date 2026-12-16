@@ -531,6 +531,12 @@ function bindEvents() {
     openModal('modal-settings');
   };
   document.getElementById('btn-settings').addEventListener('click', openSettings);
+  document.getElementById('btn-menu-csv').addEventListener('click', () => {
+    openSettings();
+    setTimeout(() => {
+      document.querySelector('#modal-settings .csv-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  });
   document.getElementById('btn-connection-badge').addEventListener('click', openSettings);
 
   document.getElementById('btn-save-api-url').addEventListener('click', async () => {
