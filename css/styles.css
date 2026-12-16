@@ -88,15 +88,25 @@ body.role-padrao .admin-only {
   cursor: pointer;
 }
 
-.auth-hint {
-  padding: 10px 12px;
+.auth-logo-footer {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.auth-logo-img {
+  max-width: 210px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface-alt);
-  border: 1px dashed var(--border-strong);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  text-align: center;
-  line-height: 1.45;
+}
+
+[data-theme="dark"] .auth-logo-img {
+  background: #ffffff;
+  padding: 6px 10px;
 }
 
 .user-pill {
