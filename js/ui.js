@@ -66,6 +66,79 @@ export function renderFilterFooterSummary(items) {
   footer.classList.remove('hidden');
 }
 
+export function renderPrintReport(items) {
+  const report = document.getElementById('print-report');
+  if (!report) return;
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const filters = [];
+  if (store.filterStatus !== 'Todos') filters.push(`Status: ${store.filterStatus}`);
+  if (store.searchQuery.trim()) filters.push(`Busca: "${store.searchQuery.trim()}"`);
+  const filterInfo = filters.length > 0 ? filters.join(' | ') : 'Todos os registros';
+
+  let sumOriginal = 0;
+  let sumPago = 0;
+  let sumSaldo = 0;
+
+  const rowsHtml = items.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;padding:16px;">Nenhum registro encontrado.</td></tr>`
+    : items.map((d) => {
+        sumOriginal += Number(d.valorTotal) || 0;
+        sumPago += Number(d.totalPago) || 0;
+        sumSaldo += Number(d.saldoDevedor) || 0;
+        return `
+          <tr>
+            <td>${escapeHTML(d.idDivida)}</td>
+            <td><strong>${escapeHTML(d.fornecedor)}</strong></td>
+            <td>${escapeHTML(d.descricao)}</td>
+            <td>${escapeHTML(d.dataCompra)}</td>
+            <td class="num">${formatBRL(d.valorTotal)}</td>
+            <td class="num">${formatBRL(d.totalPago)}</td>
+            <td class="num">${formatBRL(d.saldoDevedor)}</td>
+            <td>${escapeHTML(d.status)}</td>
+          </tr>
+        `;
+      }).join('');
+
+  report.innerHTML = `
+    <div class="print-report-header">
+      <div>
+        <h2>Relatório de Pagamentos a Fornecedores</h2>
+        <div style="font-size:10px;color:#475569;margin-top:2px;">Filtro: ${escapeHTML(filterInfo)}</div>
+      </div>
+      <div class="print-report-meta">
+        <div>Emitido em ${escapeHTML(dateStr)}</div>
+        <div>${items.length} ${items.length === 1 ? 'registro' : 'registros'}</div>
+      </div>
+    </div>
+    <table class="print-report-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Fornecedor</th>
+          <th>Descrição</th>
+          <th>Data</th>
+          <th class="num">Original</th>
+          <th class="num">Pago</th>
+          <th class="num">Saldo</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">Totais do Relatório (${items.length} ${items.length === 1 ? 'lançamento' : 'lançamentos'})</td>
+          <td class="num">${formatBRL(sumOriginal)}</td>
+          <td class="num">${formatBRL(sumPago)}</td>
+          <td class="num">${formatBRL(sumSaldo)}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+}
+
 export function renderDebtsList() {
   const container = document.getElementById('debts-container');
   const items = getFilteredDividas();
@@ -73,6 +146,7 @@ export function renderDebtsList() {
 
   container.classList.toggle('debts-list--list', isList);
   renderFilterFooterSummary(items);
+  renderPrintReport(items);
 
   if (items.length === 0) {
     container.innerHTML = `
