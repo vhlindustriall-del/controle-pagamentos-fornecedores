@@ -33,6 +33,15 @@ function saveDemoFornecedores(list) {
   localStorage.setItem(STORAGE_KEYS.DEMO_FORNECEDORES, JSON.stringify(list));
 }
 
+function loadDemoBackups() {
+  const raw = localStorage.getItem(STORAGE_KEYS.DEMO_BACKUPS);
+  return raw ? JSON.parse(raw) : [];
+}
+
+function saveDemoBackups(list) {
+  localStorage.setItem(STORAGE_KEYS.DEMO_BACKUPS, JSON.stringify(list.slice(-20)));
+}
+
 function getAuthPayload() {
   if (!store.currentUser) throw new Error('Sessão expirada. Faça login novamente.');
   return {
@@ -601,6 +610,116 @@ export async function importDividasBatch(items) {
     dividas: computeDerivedDividas(dividas, pagamentos),
     pagamentos,
     fornecedores: loadDemoFornecedores()
+  };
+}
+
+export async function listBackups() {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', { action: 'listBackups', ...auth });
+  }
+
+  const list = loadDemoBackups().map(({ idBackup, dataHora, tipo, usuario, resumo }) => ({
+    idBackup,
+    dataHora,
+    tipo,
+    usuario,
+    resumo
+  }));
+  return { ok: true, backups: list.reverse() };
+}
+
+export async function createBackup(tipo = 'Manual') {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', { action: 'createBackup', ...auth, tipo });
+  }
+
+  const { dividas, pagamentos } = loadDemoRaw();
+  const computedDividas = computeDerivedDividas(dividas, pagamentos);
+  const fornecedores = loadDemoFornecedores();
+  const list = loadDemoBackups();
+  const idBackup = nextSequentialId(list, 'idBackup', 'BKP');
+  const now = new Date();
+  const dataHora = `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR')}`;
+  const resumo = `${computedDividas.length} dívida(s) • ${pagamentos.length} pagto(s) • ${fornecedores.length} fornec.`;
+  const snapshot = { dividas: computedDividas, pagamentos, fornecedores };
+
+  list.push({ idBackup, dataHora, tipo, usuario: auth.authUser, resumo, snapshot });
+  saveDemoBackups(list);
+
+  return {
+    ok: true,
+    createdId: idBackup,
+    snapshot,
+    backups: list.map(({ idBackup: id, dataHora: dh, tipo: t, usuario: u, resumo: r }) => ({
+      idBackup: id,
+      dataHora: dh,
+      tipo: t,
+      usuario: u,
+      resumo: r
+    })).reverse()
+  };
+}
+
+export async function restoreBackup({ idBackup, snapshot }) {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', { action: 'restoreBackup', ...auth, idBackup, snapshot });
+  }
+
+  let snap = snapshot;
+  if (!snap && idBackup) {
+    const found = loadDemoBackups().find((b) => b.idBackup === idBackup);
+    if (!found) throw new Error(`Backup ${idBackup} não encontrado.`);
+    snap = found.snapshot;
+  }
+  if (!snap || !Array.isArray(snap.dividas) || !Array.isArray(snap.pagamentos)) {
+    throw new Error('Dados de backup inválidos.');
+  }
+
+  const rawDivs = snap.dividas.map((d) => ({
+    idDivida: d.idDivida,
+    fornecedor: d.fornecedor,
+    descricao: d.descricao,
+    dataCompra: d.dataCompra,
+    valorTotal: parseBRL(d.valorTotal)
+  }));
+  saveDemoRaw(rawDivs, snap.pagamentos);
+  saveDemoFornecedores(Array.isArray(snap.fornecedores) ? snap.fornecedores : []);
+
+  return {
+    ok: true,
+    dividas: computeDerivedDividas(rawDivs, snap.pagamentos),
+    pagamentos: snap.pagamentos,
+    fornecedores: Array.isArray(snap.fornecedores) ? snap.fornecedores : []
+  };
+}
+
+export async function deleteBackup(idBackup) {
+  const auth = getAuthPayload();
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', { action: 'deleteBackup', ...auth, idBackup });
+  }
+
+  const list = loadDemoBackups();
+  const filtered = list.filter((b) => b.idBackup !== idBackup);
+  if (filtered.length === list.length) throw new Error(`Backup ${idBackup} não encontrado.`);
+  saveDemoBackups(filtered);
+
+  return {
+    ok: true,
+    backups: filtered.map(({ idBackup: id, dataHora, tipo, usuario, resumo }) => ({
+      idBackup: id,
+      dataHora,
+      tipo,
+      usuario,
+      resumo
+    })).reverse()
   };
 }
 

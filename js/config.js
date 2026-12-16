@@ -13,8 +13,29 @@ export const STORAGE_KEYS = {
   DEMO_DIVIDAS: 'cp_fornecedores_demo_dividas',
   DEMO_PAGAMENTOS: 'cp_fornecedores_demo_pagamentos',
   DEMO_USERS: 'cp_fornecedores_demo_users',
-  DEMO_FORNECEDORES: 'cp_fornecedores_demo_fornecedores'
+  DEMO_FORNECEDORES: 'cp_fornecedores_demo_fornecedores',
+  DEMO_BACKUPS: 'cp_fornecedores_demo_backups',
+  BACKUP_CFG: 'cp_fornecedores_backup_cfg'
 };
+
+export function getBackupConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.BACKUP_CFG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        mode: parsed.mode === 'auto' ? 'auto' : 'manual',
+        periodDays: Math.max(1, parseInt(parsed.periodDays, 10) || 7),
+        lastAutoAt: Number(parsed.lastAutoAt) || 0
+      };
+    }
+  } catch { /* ignore */ }
+  return { mode: 'manual', periodDays: 7, lastAutoAt: 0 };
+}
+
+export function setBackupConfig(cfg) {
+  localStorage.setItem(STORAGE_KEYS.BACKUP_CFG, JSON.stringify(cfg));
+}
 
 if (localStorage.getItem(STORAGE_KEYS.CONFIG_VER) !== CONFIG_VERSION) {
   localStorage.removeItem(STORAGE_KEYS.API_URL);

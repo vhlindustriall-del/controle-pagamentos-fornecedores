@@ -413,6 +413,35 @@ export function renderFornecedoresList() {
   }).join('');
 }
 
+export function renderBackupsList(backups) {
+  const container = document.getElementById('backups-list');
+  if (!container) return;
+  if (!backups || backups.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>Nenhum backup salvo na base ainda.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = backups.map((b) => {
+    const tipoClass = b.tipo === 'Automático' ? 'badge badge--paid' : 'badge badge--partial';
+    return `
+      <div class="history-item">
+        <div class="history-info">
+          <div class="history-top">
+            <span class="id-tag">${escapeHTML(b.idBackup)}</span>
+            <span class="${tipoClass}">${escapeHTML(b.tipo)}</span>
+            <strong style="font-size:0.84rem;">${escapeHTML(b.dataHora)}</strong>
+          </div>
+          <div class="history-meta">${escapeHTML(b.resumo)} • por ${escapeHTML(b.usuario || '-')}</div>
+        </div>
+        <div class="user-actions-inline">
+          <button type="button" class="btn btn-outline" style="min-height:34px;padding:0 10px;font-size:0.8rem;" data-bkp-action="restore" data-bkp-id="${escapeHTML(b.idBackup)}">Restaurar</button>
+          <button type="button" class="btn-danger-ghost" data-bkp-action="delete" data-bkp-id="${escapeHTML(b.idBackup)}">Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 export function renderUsersList(users) {
   const container = document.getElementById('users-list');
   if (!users || users.length === 0) {

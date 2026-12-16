@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/variables.css?v=21" />
-  <link rel="stylesheet" href="css/styles.css?v=21" />
+  <link rel="stylesheet" href="css/variables.css?v=22" />
+  <link rel="stylesheet" href="css/styles.css?v=22" />
 </head>
 <body>
   <!-- Tela de Login -->
@@ -129,6 +129,14 @@
                   <line x1="12" y1="3" x2="12" y2="15"></line>
                 </svg>
                 <span>Importar / Exportar CSV</span>
+              </button>
+              <button type="button" id="btn-backup" class="menu-item admin-only" role="menuitem">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Backup & Restauração</span>
               </button>
               <button type="button" id="btn-settings" class="menu-item admin-only" role="menuitem">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -542,9 +550,60 @@
     </div>
   </div>
 
+  <!-- Modal: Backup & Restauração (Somente Admin) -->
+  <div id="modal-backup" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-bkp-title">
+    <div class="modal-sheet modal-sheet--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-bkp-title">Backup & Restauração</h2>
+          <span class="modal-subtitle">Execução automática por período ou manual</span>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close="modal-backup" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="user-form-card">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bkp-mode">Modo de Backup</label>
+              <select id="bkp-mode">
+                <option value="manual">Manual</option>
+                <option value="auto">Automático por Período</option>
+              </select>
+            </div>
+            <div class="form-group" id="bkp-period-group">
+              <label for="bkp-period">Frequência (Automático)</label>
+              <select id="bkp-period">
+                <option value="1">Diário (a cada 1 dia)</option>
+                <option value="7">Semanal (a cada 7 dias)</option>
+                <option value="15">Quinzenal (a cada 15 dias)</option>
+                <option value="30">Mensal (a cada 30 dias)</option>
+              </select>
+            </div>
+          </div>
+          <div id="bkp-last-info" class="help-text">Último backup automático: nenhum registrado.</div>
+          <button type="button" id="btn-save-bkp-cfg" class="btn btn-outline">Salvar Programação</button>
+        </div>
+
+        <div class="settings-actions-row">
+          <button type="button" id="btn-backup-now" class="btn btn-primary">Fazer Backup Agora</button>
+          <button type="button" id="btn-backup-download" class="btn btn-outline">Baixar Backup (.json)</button>
+        </div>
+
+        <label class="btn btn-outline file-label" style="width:100%;">
+          Restaurar de Arquivo (.json)
+          <input type="file" id="input-restore-file" accept=".json" hidden />
+        </label>
+
+        <hr class="divider" />
+        <strong style="font-size:0.92rem;">Backups Salvos na Base</strong>
+        <div id="backups-list" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=21"></script>
+  <script type="module" src="js/app.js?v=22"></script>
 </body>
 </html>

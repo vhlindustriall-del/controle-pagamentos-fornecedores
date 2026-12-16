@@ -1,22 +1,27 @@
 import {
+  createBackup,
   createDivida,
   createPagamento,
+  deleteBackup,
   deleteDivida,
   deleteFornecedor,
   deletePagamento,
   deleteUser,
   fetchAllData,
   importDividasBatch,
+  listBackups,
   listUsers,
   loginUser,
+  restoreBackup,
   saveFornecedor,
   saveUser,
   updateDivida
 } from './api.js';
-import { getApiUrl, setApiUrl, STORAGE_KEYS } from './config.js';
+import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
 import {
   renderAll,
+  renderBackupsList,
   renderConnectionBadge,
   renderExtratoModal,
   renderFornecedoresList,
@@ -147,11 +152,63 @@ async function syncData(silent = false) {
     setStoreData(res.dividas, res.pagamentos, res.fornecedores);
     renderAll();
     if (!silent) showToast('Dados atualizados!', 'success');
+    checkAndRunAutoBackup();
   } catch (err) {
     showToast(err.message || 'Falha ao carregar dados.', 'error');
   } finally {
     store.loading = false;
     syncBtn.classList.remove('spinning');
+  }
+}
+
+let autoBackupInProgress = false;
+
+async function checkAndRunAutoBackup() {
+  if (!isAdmin() || autoBackupInProgress) return;
+  const cfg = getBackupConfig();
+  if (cfg.mode !== 'auto') return;
+
+  const intervalMs = cfg.periodDays * 24 * 60 * 60 * 1000;
+  if (Date.now() - cfg.lastAutoAt < intervalMs) return;
+
+  autoBackupInProgress = true;
+  try {
+    await createBackup('Automático');
+    cfg.lastAutoAt = Date.now();
+    setBackupConfig(cfg);
+    showToast('Backup automático periódico concluído!', 'success');
+  } catch {
+    // Silencioso para não interromper o uso normal
+  } finally {
+    autoBackupInProgress = false;
+  }
+}
+
+function updateBackupConfigUI() {
+  const cfg = getBackupConfig();
+  document.getElementById('bkp-mode').value = cfg.mode;
+  document.getElementById('bkp-period').value = String(cfg.periodDays);
+  document.getElementById('bkp-period-group').style.opacity = cfg.mode === 'auto' ? '1' : '0.5';
+  document.getElementById('bkp-period').disabled = cfg.mode !== 'auto';
+
+  const infoEl = document.getElementById('bkp-last-info');
+  if (cfg.lastAutoAt > 0) {
+    const dt = new Date(cfg.lastAutoAt);
+    infoEl.textContent = `Último backup automático: ${dt.toLocaleDateString('pt-BR')} às ${dt.toLocaleTimeString('pt-BR')}`;
+  } else {
+    infoEl.textContent = 'Último backup automático: nenhum registrado.';
+  }
+}
+
+async function openBackupModal() {
+  if (!isAdmin()) return;
+  updateBackupConfigUI();
+  openModal('modal-backup');
+  try {
+    const res = await listBackups();
+    renderBackupsList(res.backups || []);
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
 
@@ -389,6 +446,116 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.header-menu-wrap')) {
       closeHeaderMenu();
+    }
+  });
+
+  // Backup & Restauração (Somente Admin)
+  document.getElementById('btn-backup').addEventListener('click', openBackupModal);
+  document.getElementById('bkp-mode').addEventListener('change', (e) => {
+    const isAuto = e.target.value === 'auto';
+    document.getElementById('bkp-period-group').style.opacity = isAuto ? '1' : '0.5';
+    document.getElementById('bkp-period').disabled = !isAuto;
+  });
+
+  document.getElementById('btn-save-bkp-cfg').addEventListener('click', () => {
+    const cfg = getBackupConfig();
+    cfg.mode = document.getElementById('bkp-mode').value === 'auto' ? 'auto' : 'manual';
+    cfg.periodDays = Math.max(1, parseInt(document.getElementById('bkp-period').value, 10) || 7);
+    setBackupConfig(cfg);
+    updateBackupConfigUI();
+    showToast('Programação de backup salva!', 'success');
+    if (cfg.mode === 'auto') checkAndRunAutoBackup();
+  });
+
+  document.getElementById('btn-backup-now').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-backup-now');
+    btn.disabled = true;
+    btn.textContent = 'Gerando backup...';
+    try {
+      const res = await createBackup('Manual');
+      renderBackupsList(res.backups || []);
+      showToast(`Backup ${res.createdId} salvo com sucesso!`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Fazer Backup Agora';
+    }
+  });
+
+  document.getElementById('btn-backup-download').addEventListener('click', () => {
+    const snapshot = {
+      exportedAt: new Date().toISOString(),
+      dividas: store.dividas,
+      pagamentos: store.pagamentos,
+      fornecedores: store.fornecedores
+    };
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const stamp = toISODateInput();
+    a.download = `backup-pagamentos-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Arquivo de backup baixado!', 'success');
+  });
+
+  document.getElementById('input-restore-file').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const snapshot = JSON.parse(text);
+      if (!snapshot || !Array.isArray(snapshot.dividas) || !Array.isArray(snapshot.pagamentos)) {
+        throw new Error('Arquivo de backup inválido.');
+      }
+      if (!confirm('ATENÇÃO: Restaurar este arquivo substituirá os dados atuais de Dívidas, Pagamentos e Fornecedores. Deseja continuar?')) {
+        return;
+      }
+      showToast('Restaurando backup, aguarde...', 'info');
+      const res = await restoreBackup({ snapshot });
+      setStoreData(res.dividas, res.pagamentos, res.fornecedores);
+      renderAll();
+      closeModal('modal-backup');
+      showToast('Backup restaurado com sucesso!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('backups-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-bkp-action]');
+    if (!btn) return;
+    const { bkpAction, bkpId } = btn.dataset;
+
+    if (bkpAction === 'restore') {
+      if (!confirm(`ATENÇÃO: Restaurar o backup ${bkpId} substituirá todos os dados atuais de Dívidas, Pagamentos e Fornecedores. Deseja continuar?`)) {
+        return;
+      }
+      try {
+        btn.disabled = true;
+        showToast('Restaurando backup, aguarde...', 'info');
+        const res = await restoreBackup({ idBackup: bkpId });
+        setStoreData(res.dividas, res.pagamentos, res.fornecedores);
+        renderAll();
+        closeModal('modal-backup');
+        showToast(`Backup ${bkpId} restaurado com sucesso!`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+      }
+    } else if (bkpAction === 'delete') {
+      if (!confirm(`Deseja realmente excluir o backup ${bkpId}?`)) return;
+      try {
+        const res = await deleteBackup(bkpId);
+        renderBackupsList(res.backups || []);
+        showToast(`Backup ${bkpId} excluído.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
   });
 
