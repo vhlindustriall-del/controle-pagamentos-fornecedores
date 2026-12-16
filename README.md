@@ -14,7 +14,7 @@ Aplicativo web responsivo (*mobile-first*, otimizado para celular e PC) para con
 - `js/store.js` — Estado da aplicação, permissões (`admin` / `padrao`), fornecedores, filtros e cálculos do Dashboard
 - `js/ui.js` — Renderização em Cartões ou Lista, barras de progresso, resumo discreto no rodapé, relatório de impressão, extrato detalhado, fornecedores e usuários
 - `js/app.js` — Autenticação, *auto-sync* (15s e ao focar aba), importação CSV em lote, impressão, WhatsApp e validações
-- `apps-script/Code.gs` — API REST otimizada em Google Apps Script para as abas `Dividas`, `Pagamentos`, `Fornecedores` e `Usuarios`
+- `apps-script/Code.gs` — API REST otimizada em Google Apps Script para as abas `Dividas`, `Pagamentos`, `Fornecedores`, `Usuarios` e `Backups`
 - `server.ps1` / `iniciar-local.bat` — Servidor HTTP local em PowerShell com leitura/gravação direta em arquivos CSV
 
 ## Controle de Acesso e Usuários
@@ -56,4 +56,5 @@ Suba para um repositório público no GitHub os arquivos do app (`index.html`, `
 - **Importação em Lote via Modelo CSV:** Em `☰` → **Importar / Exportar CSV**, permite baixar o modelo (`modelo-importacao-dividas.csv`), preencher no Excel/Planilhas e importar em lote diretamente para a base.
 - **Baixa de Pagamento Parcial:** Geração automática de `ID_Pagamento` (`PAG-002`, ...), data padrão hoje, forma padrão *Carteira/Dinheiro* e **Trava de Segurança** dupla (frontend e backend) bloqueando valores `<= 0` ou maiores que o `Saldo_Devedor`.
 - **Extrato Detalhado, WhatsApp & Impressão:** Barra de progresso, mensagem de quitação quando quitada, histórico cronológico com exclusão de lançamentos, **Copiar Extrato**, **Enviar WhatsApp** e **Imprimir** (relatório tabular simples na tela principal sem os cards do dashboard, e extrato detalhado com identificação do fornecedor).
+- **Backup & Restauração (Automático e Manual):** Em `☰` → **Backup & Restauração** (somente `admin`), permite gerar backups manuais, programar backups automáticos por período (*Diário*, *Semanal*, *Quinzenal* ou *Mensal*), baixar/restaurar arquivos `.json` e restaurar qualquer ponto salvo diretamente na base. Mantém automaticamente apenas os **últimos 7 backups**, com contador cíclico `(1/7)` a `(7/7)` (ao atingir `7/7`, avisa que o próximo excluirá o mais antigo e reiniciará o ciclo). Também inclui a função `backupAgendadoAutomatico()` no `Code.gs` para execução automática via **Acionador por tempo** no Google Apps Script mesmo com o app fechado, além de bloqueio de concorrência (`LockService`) aplicado apenas em escrita para nunca travar o login.
 - **Sincronização Automática & Tema:** Atualização automática a cada 15 segundos e ao retornar para a aba, além de tema claro/escuro persistido no navegador.
