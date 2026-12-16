@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/variables.css?v=7" />
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="stylesheet" href="css/variables.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
 </head>
 <body>
   <!-- Tela de Login -->
@@ -34,6 +34,10 @@
           <label for="login-senha">Senha</label>
           <input type="password" id="login-senha" required autocomplete="current-password" placeholder="Digite sua senha" />
         </div>
+        <label class="remember-row">
+          <input type="checkbox" id="login-remember" />
+          <span>Manter-me conectado</span>
+        </label>
         <div id="login-error" class="alert-danger hidden" role="alert"></div>
         <button type="submit" id="btn-login-submit" class="btn btn-primary" style="width:100%;">Entrar</button>
       </form>
@@ -447,6 +451,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

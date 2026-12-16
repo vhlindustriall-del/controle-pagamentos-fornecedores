@@ -42,7 +42,7 @@ function startAutoSync() {
   }, 15000);
 }
 
-function applySession(user) {
+function applySession(user, remember = false) {
   store.currentUser = user;
   const authScreen = document.getElementById('auth-screen');
   const appShell = document.getElementById('app-shell');
@@ -50,13 +50,20 @@ function applySession(user) {
   if (!user) {
     stopAutoSync();
     sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
     document.body.classList.remove('role-padrao');
     authScreen.classList.remove('hidden');
     appShell.classList.add('hidden');
     return;
   }
 
-  sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
+  const serialized = JSON.stringify(user);
+  sessionStorage.setItem(STORAGE_KEYS.SESSION, serialized);
+  if (remember) {
+    localStorage.setItem(STORAGE_KEYS.SESSION, serialized);
+  } else {
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
+  }
   document.body.classList.toggle('role-padrao', user.papel !== 'admin');
   const roleText = `${user.usuario} (${user.papel === 'admin' ? 'Admin' : 'Visualização'})`;
   document.getElementById('user-role-badge').textContent = roleText;
@@ -276,9 +283,10 @@ function bindEvents() {
     try {
       const usuario = document.getElementById('login-usuario').value;
       const senha = document.getElementById('login-senha').value;
+      const remember = document.getElementById('login-remember').checked;
       const user = await loginUser(usuario, senha);
       document.getElementById('form-login').reset();
-      applySession(user);
+      applySession(user, remember);
       renderConnectionBadge();
       await syncData(true);
       showToast(`Bem-vindo, ${user.usuario}!`, 'success');
@@ -682,18 +690,21 @@ function bindEvents() {
   applyViewMode(savedView);
   bindEvents();
 
-  const savedSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+  const sessionRaw = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+  const persistentRaw = localStorage.getItem(STORAGE_KEYS.SESSION);
+  const savedSession = sessionRaw || persistentRaw;
   if (savedSession) {
     try {
       const user = JSON.parse(savedSession);
       if (user?.usuario && user?.passHash) {
-        applySession(user);
+        applySession(user, Boolean(persistentRaw));
         renderConnectionBadge();
         syncData(true);
         return;
       }
     } catch {
       sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
     }
   }
   applySession(null);
