@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/variables.css?v=26" />
-  <link rel="stylesheet" href="css/styles.css?v=26" />
+  <link rel="stylesheet" href="css/variables.css?v=27" />
+  <link rel="stylesheet" href="css/styles.css?v=27" />
 </head>
 <body>
   <!-- Tela de Login -->
@@ -201,6 +201,41 @@
               <button type="button" class="menu-item status-option" data-filter="Em Aberto" role="menuitem">Em Aberto</button>
               <button type="button" class="menu-item status-option" data-filter="Pago Parcialmente" role="menuitem">Pago Parcialmente</button>
               <button type="button" class="menu-item status-option" data-filter="Quitado" role="menuitem">Quitado</button>
+            </div>
+          </div>
+
+          <div class="period-menu-wrap">
+            <button type="button" id="btn-period-menu" class="status-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="period-dropdown" title="Filtrar por período">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span id="period-filter-label">Período</span>
+            </button>
+            <div id="period-dropdown" class="period-dropdown hidden" role="menu" aria-label="Filtrar por período">
+              <button type="button" class="menu-item period-option active" data-period="all" role="menuitem">Todo o período</button>
+              <button type="button" class="menu-item period-option" data-period="today" role="menuitem">Hoje</button>
+              <button type="button" class="menu-item period-option" data-period="7d" role="menuitem">Últimos 7 dias</button>
+              <button type="button" class="menu-item period-option" data-period="month" role="menuitem">Este mês</button>
+              <button type="button" class="menu-item period-option" data-period="last_month" role="menuitem">Mês passado</button>
+              <hr class="divider" style="margin:4px 0;" />
+              <div class="period-custom-box">
+                <span class="period-custom-title">Período personalizado</span>
+                <label class="period-date-label">
+                  <span>De:</span>
+                  <input type="date" id="period-start" />
+                </label>
+                <label class="period-date-label">
+                  <span>Até:</span>
+                  <input type="date" id="period-end" />
+                </label>
+                <div class="period-custom-actions">
+                  <button type="button" id="btn-clear-period" class="btn btn-ghost">Limpar</button>
+                  <button type="button" id="btn-apply-period" class="btn btn-primary">Aplicar</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -608,6 +643,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=25"></script>
+  <script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>

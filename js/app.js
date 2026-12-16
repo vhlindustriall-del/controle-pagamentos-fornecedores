@@ -835,6 +835,83 @@ function bindEvents() {
     if (!e.target.closest('.status-menu-wrap')) {
       closeStatusMenu();
     }
+    if (!e.target.closest('.period-menu-wrap')) {
+      closePeriodMenu();
+    }
+  });
+
+  // Menu Sanduíche de Período
+  const periodMenuBtn = document.getElementById('btn-period-menu');
+  const periodDropdown = document.getElementById('period-dropdown');
+  const periodLabel = document.getElementById('period-filter-label');
+  const periodLabelsMap = {
+    all: 'Período',
+    today: 'Hoje',
+    '7d': '7 dias',
+    month: 'Este mês',
+    last_month: 'Mês passado'
+  };
+
+  const closePeriodMenu = () => {
+    periodDropdown.classList.add('hidden');
+    periodMenuBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  periodMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeStatusMenu();
+    const isHidden = periodDropdown.classList.toggle('hidden');
+    periodMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  document.querySelectorAll('.period-option[data-period]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.period-option[data-period]').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      const val = btn.dataset.period;
+      store.filterPeriod = val;
+      store.periodStart = '';
+      store.periodEnd = '';
+      document.getElementById('period-start').value = '';
+      document.getElementById('period-end').value = '';
+      periodLabel.textContent = periodLabelsMap[val] || 'Período';
+      closePeriodMenu();
+      renderAll();
+    });
+  });
+
+  document.getElementById('btn-apply-period').addEventListener('click', () => {
+    const start = document.getElementById('period-start').value;
+    const end = document.getElementById('period-end').value;
+    if (!start && !end) {
+      showToast('Selecione pelo menos uma data inicial ou final.', 'error');
+      return;
+    }
+    if (start && end && start > end) {
+      showToast('A data inicial não pode ser maior que a final.', 'error');
+      return;
+    }
+    document.querySelectorAll('.period-option[data-period]').forEach((p) => p.classList.remove('active'));
+    store.filterPeriod = 'custom';
+    store.periodStart = start;
+    store.periodEnd = end;
+    const fmt = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '...');
+    periodLabel.textContent = `${fmt(start)}–${fmt(end)}`;
+    closePeriodMenu();
+    renderAll();
+  });
+
+  document.getElementById('btn-clear-period').addEventListener('click', () => {
+    document.querySelectorAll('.period-option[data-period]').forEach((p) => p.classList.remove('active'));
+    document.querySelector('.period-option[data-period="all"]')?.classList.add('active');
+    store.filterPeriod = 'all';
+    store.periodStart = '';
+    store.periodEnd = '';
+    document.getElementById('period-start').value = '';
+    document.getElementById('period-end').value = '';
+    periodLabel.textContent = 'Período';
+    closePeriodMenu();
+    renderAll();
   });
 
   // Alternar Modo de Apresentação (Cartões / Lista)

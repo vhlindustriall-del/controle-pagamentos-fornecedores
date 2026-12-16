@@ -41,7 +41,7 @@ export function renderFilterFooterSummary(items) {
   const footer = document.getElementById('filter-footer-summary');
   if (!footer) return;
 
-  const hasFilter = store.searchQuery.trim() !== '' || store.filterStatus !== 'Todos';
+  const hasFilter = store.searchQuery.trim() !== '' || store.filterStatus !== 'Todos' || store.filterPeriod !== 'all';
   if (!hasFilter) {
     footer.classList.add('hidden');
     footer.innerHTML = '';
@@ -74,6 +74,10 @@ export function renderPrintReport(items) {
   const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const filters = [];
   if (store.filterStatus !== 'Todos') filters.push(`Status: ${store.filterStatus}`);
+  if (store.filterPeriod !== 'all') {
+    const label = document.getElementById('period-filter-label')?.textContent || store.filterPeriod;
+    filters.push(`Período: ${label}`);
+  }
   if (store.searchQuery.trim()) filters.push(`Busca: "${store.searchQuery.trim()}"`);
   const filterInfo = filters.length > 0 ? filters.join(' | ') : 'Todos os registros';
 

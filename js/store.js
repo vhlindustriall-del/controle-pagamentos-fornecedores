@@ -7,6 +7,9 @@ export const store = {
   users: [],
   currentUser: null,
   filterStatus: 'Todos',
+  filterPeriod: 'all',
+  periodStart: '',
+  periodEnd: '',
   searchQuery: '',
   viewMode: 'cards',
   selectedDividaId: null,
@@ -50,13 +53,64 @@ export function getDashboardSummary() {
   };
 }
 
+function dateToSortKey(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return Number(`${y}${m}${d}`);
+}
+
+function isoToSortKey(iso) {
+  if (!iso) return 0;
+  return Number(String(iso).replace(/-/g, '')) || 0;
+}
+
+export function getPeriodBounds() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (store.filterPeriod === 'today') {
+    const k = dateToSortKey(today);
+    return { startKey: k, endKey: k };
+  }
+  if (store.filterPeriod === '7d') {
+    const start = new Date(today);
+    start.setDate(start.getDate() - 6);
+    return { startKey: dateToSortKey(start), endKey: dateToSortKey(today) };
+  }
+  if (store.filterPeriod === 'month') {
+    const start = new Date(today.getFullYear(), today.getMonth(), 1);
+    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return { startKey: dateToSortKey(start), endKey: dateToSortKey(end) };
+  }
+  if (store.filterPeriod === 'last_month') {
+    const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const end = new Date(today.getFullYear(), today.getMonth(), 0);
+    return { startKey: dateToSortKey(start), endKey: dateToSortKey(end) };
+  }
+  if (store.filterPeriod === 'custom') {
+    return {
+      startKey: isoToSortKey(store.periodStart),
+      endKey: isoToSortKey(store.periodEnd)
+    };
+  }
+  return { startKey: 0, endKey: 0 };
+}
+
 export function getFilteredDividas() {
   const query = store.searchQuery.trim().toLowerCase();
+  const { startKey, endKey } = getPeriodBounds();
 
   return store.dividas
     .filter((d) => {
       if (store.filterStatus !== 'Todos' && d.status !== store.filterStatus) {
         return false;
+      }
+      if (store.filterPeriod !== 'all') {
+        const itemKey = brToSortKey(d.dataCompra);
+        if (!itemKey) return false;
+        if (startKey && itemKey < startKey) return false;
+        if (endKey && itemKey > endKey) return false;
       }
       if (query) {
         const hay = `${d.idDivida} ${d.fornecedor} ${d.descricao}`.toLowerCase();
