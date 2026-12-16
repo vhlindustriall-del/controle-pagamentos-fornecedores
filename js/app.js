@@ -816,6 +816,7 @@ function bindEvents() {
 
   statusMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    closePeriodMenu();
     const isHidden = statusDropdown.classList.toggle('hidden');
     statusMenuBtn.setAttribute('aria-expanded', String(!isHidden));
   });

@@ -44,9 +44,15 @@ export function brToISOInput(brDate) {
 
 export function brToSortKey(brDate) {
   if (!brDate) return 0;
-  const parts = String(brDate).split('/');
+  const clean = String(brDate).trim().split(/[T\s]/)[0];
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(clean)) {
+    const [y, m, d] = clean.split('-');
+    return Number(`${y}${m.padStart(2, '0')}${d.padStart(2, '0')}`) || 0;
+  }
+  const parts = clean.split('/');
   if (parts.length !== 3) return 0;
-  return Number(`${parts[2]}${parts[1]}${parts[0]}`);
+  const [d, m, y] = parts;
+  return Number(`${y}${m.padStart(2, '0')}${d.padStart(2, '0')}`) || 0;
 }
 
 export function nextSequentialId(items, key, prefix) {
