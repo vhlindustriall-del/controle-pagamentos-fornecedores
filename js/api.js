@@ -39,7 +39,7 @@ function loadDemoBackups() {
 }
 
 function saveDemoBackups(list) {
-  localStorage.setItem(STORAGE_KEYS.DEMO_BACKUPS, JSON.stringify(list.slice(-20)));
+  localStorage.setItem(STORAGE_KEYS.DEMO_BACKUPS, JSON.stringify(list.slice(-7)));
 }
 
 function getAuthPayload() {

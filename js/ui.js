@@ -414,6 +414,12 @@ export function renderFornecedoresList() {
 }
 
 export function renderBackupsList(backups) {
+  const countLabel = document.getElementById('backups-count-label');
+  const total = Array.isArray(backups) ? backups.length : 0;
+  if (countLabel) {
+    countLabel.textContent = `(${total}/7)`;
+  }
+
   const container = document.getElementById('backups-list');
   if (!container) return;
   if (!backups || backups.length === 0) {
