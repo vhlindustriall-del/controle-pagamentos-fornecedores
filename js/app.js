@@ -15,7 +15,8 @@ import {
   restoreBackup,
   saveFornecedor,
   saveUser,
-  updateDivida
+  updateDivida,
+  verifySession
 } from './api.js';
 import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
@@ -1058,9 +1059,23 @@ function bindEvents() {
     try {
       const user = JSON.parse(savedSession);
       if (user?.usuario && user?.passHash) {
-        applySession(user, Boolean(persistentRaw));
+        const isRemembered = Boolean(persistentRaw);
+        applySession(user, isRemembered);
         renderConnectionBadge();
         syncData(true);
+        verifySession(user.usuario, user.passHash)
+          .then((freshUser) => {
+            if (freshUser.papel !== user.papel) {
+              applySession(freshUser, isRemembered);
+              renderAll();
+            }
+          })
+          .catch((err) => {
+            if (/inválidos|inativo|Autenticação/i.test(err.message || '')) {
+              applySession(null);
+              showToast('Sua sessão expirou ou o usuário foi desativado.', 'error');
+            }
+          });
         return;
       }
     } catch {

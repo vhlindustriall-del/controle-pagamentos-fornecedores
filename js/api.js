@@ -151,6 +151,10 @@ function getActiveEndpoint() {
 
 export async function loginUser(usuario, senha) {
   const senhaHash = await sha256Hex(senha);
+  return verifySession(usuario, senhaHash);
+}
+
+export async function verifySession(usuario, senhaHash) {
   const endpoint = getActiveEndpoint();
   if (endpoint) {
     const res = await requestEndpoint(endpoint, 'POST', {
