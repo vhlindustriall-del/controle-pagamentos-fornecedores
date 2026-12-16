@@ -413,11 +413,27 @@ export function renderFornecedoresList() {
   }).join('');
 }
 
+export function getBackupCycleCount(backups) {
+  if (!Array.isArray(backups) || backups.length === 0) return 0;
+  let maxNum = 0;
+  for (const b of backups) {
+    const m = String(b.idBackup || '').match(/(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  if (maxNum === 0) return Math.min(7, backups.length);
+  return ((maxNum - 1) % 7) + 1;
+}
+
 export function renderBackupsList(backups) {
   const countLabel = document.getElementById('backups-count-label');
-  const total = Array.isArray(backups) ? backups.length : 0;
+  const cycleCount = getBackupCycleCount(backups);
   if (countLabel) {
-    countLabel.textContent = `(${total}/7)`;
+    countLabel.textContent = cycleCount === 7
+      ? `(7/7 • próximo exclui o mais antigo e reinicia)`
+      : `(${cycleCount}/7)`;
   }
 
   const container = document.getElementById('backups-list');

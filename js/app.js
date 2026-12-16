@@ -20,6 +20,7 @@ import {
 import { getApiUrl, getBackupConfig, setApiUrl, setBackupConfig, STORAGE_KEYS } from './config.js';
 import { getPagamentosByDivida, isAdmin, setStoreData, store } from './store.js';
 import {
+  getBackupCycleCount,
   renderAll,
   renderBackupsList,
   renderConnectionBadge,
@@ -473,8 +474,15 @@ function bindEvents() {
     btn.textContent = 'Gerando backup...';
     try {
       const res = await createBackup('Manual');
-      renderBackupsList(res.backups || []);
-      showToast(`Backup ${res.createdId} salvo com sucesso!`, 'success');
+      const backups = res.backups || [];
+      renderBackupsList(backups);
+      const cycle = getBackupCycleCount(backups);
+      showToast(
+        cycle === 7
+          ? `Backup ${res.createdId} salvo (7/7)! O próximo excluirá o mais antigo e reiniciará o ciclo.`
+          : `Backup ${res.createdId} salvo (${cycle}/7)!`,
+        'success'
+      );
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
