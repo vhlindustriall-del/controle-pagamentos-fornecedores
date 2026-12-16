@@ -5,7 +5,8 @@ Aplicativo web responsivo (*mobile-first*, otimizado para celular e PC) para con
 ## Estrutura do Projeto
 
 - `index.html` — Tela de login (com logo VHL), painel superior fixo, área de rolagem independente, menu sanduíche (`☰`) e modais
-- `assets/logo-vhl.png` — Logo exibida no rodapé da tela de login
+- `manifest.webmanifest` — Manifesto Web App (PWA) para atalho na tela inicial do celular
+- `assets/logo-vhl.png` / `assets/icon-vhl.svg` / `assets/icon-vhl-192.png` / `assets/icon-vhl-512.png` — Logo de login e ícones do app/atalho
 - `css/variables.css` — Paleta de cores (tema claro/escuro com identidade azul marinho VHL e alto contraste)
 - `css/styles.css` — Layout responsivo (*mobile-first*, *bottom-sheets* no celular e estilos `@media print` para relatório e extrato)
 - `js/config.js` — URL padrão do Google Apps Script (`DEFAULT_API_URL`) e chaves de armazenamento local
@@ -42,14 +43,14 @@ Aplicativo web responsivo (*mobile-first*, otimizado para celular e PC) para con
 Dê um duplo clique em **`iniciar-local.bat`** para iniciar o servidor em `http://localhost:8080/` e abrir o app no navegador.
 
 ### 2. Na Nuvem (GitHub Pages)
-Suba para um repositório público no GitHub os arquivos do app (`index.html`, `README.md`, `assets/`, `css/`, `js/` e opcionalmente `apps-script/`). Ative **Settings → Pages → Deploy from a branch (`main` / `/ (root)`)**.
+Suba para um repositório público no GitHub os arquivos do app (`index.html`, `manifest.webmanifest`, `README.md`, `assets/`, `css/`, `js/` e opcionalmente `apps-script/`). Ative **Settings → Pages → Deploy from a branch (`main` / `/ (root)`)**.
 
 > **Nota:** Não envie arquivos locais com dados reais (`*.csv`, `*.gsheet`) ou scripts locais (`server.ps1`, `iniciar-local.bat`) para repositórios públicos.
 
 ## Funcionalidades
 
-- **Painel Fixo e Dashboard Compacto:** Cabeçalho, os 3 indicadores do Dashboard (*Total Dívidas*, *Amortizado*, *Saldo Devedor*) na mesma linha e controles fixos no topo, com rolagem independente apenas na lista de dívidas.
-- **Filtro de Status em Menu Sanduíche (`☰`):** Posicionado à esquerda da busca por fornecedor/descrição, com opções *Todos*, *Em Aberto*, *Pago Parcialmente* e *Quitado*.
+- **Painel Fixo e Dashboard Dinâmico:** Cabeçalho, os 3 indicadores do Dashboard (*Total Dívidas*, *Amortizado*, *Saldo Devedor*) na mesma linha — atualizados em tempo real conforme os filtros aplicados — e controles fixos no topo, com rolagem independente apenas na lista de dívidas.
+- **Filtros de Status e Período em Menu Sanduíche:** Posicionados à esquerda da busca por fornecedor/descrição, com filtro por **Status** (*Todos*, *Em Aberto*, *Pago Parcialmente*, *Quitado*) e filtro por **Período de Vencimento** (*Todo o período*, *Hoje*, *Últimos 7 dias*, *Este mês*, *Mês passado* e *Período personalizado*).
 - **Resumo Discreto no Rodapé:** Quando há busca ou filtro ativo, exibe no rodapé a quantidade de lançamentos filtrados, total pago e total em aberto.
 - **Cadastro de Fornecedores:** Gerenciamento de fornecedores com nome, contato, telefone e observação (com preenchimento automático no cadastro de dívidas e exibição do contato no extrato).
 - **Cadastro de Dívidas com Parcelamento:** Geração sequencial (`DIV-002`, ...) com opção de parcelamento (ex.: 3x, 5x, até 60x) e intervalo em dias, criando automaticamente todas as parcelas em lote.
