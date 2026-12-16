@@ -37,12 +37,42 @@ export function renderDashboard() {
     `${summary.countPendentes} ${summary.countPendentes === 1 ? 'pendente' : 'pendentes'}`;
 }
 
+export function renderFilterFooterSummary(items) {
+  const footer = document.getElementById('filter-footer-summary');
+  if (!footer) return;
+
+  const hasFilter = store.searchQuery.trim() !== '' || store.filterStatus !== 'Todos';
+  if (!hasFilter) {
+    footer.classList.add('hidden');
+    footer.innerHTML = '';
+    return;
+  }
+
+  let totalPago = 0;
+  let totalAberto = 0;
+  for (const d of items) {
+    totalPago += Number(d.totalPago) || 0;
+    totalAberto += Number(d.saldoDevedor) || 0;
+  }
+
+  const countLabel = `${items.length} ${items.length === 1 ? 'lançamento' : 'lançamentos'}`;
+  footer.innerHTML = `
+    <span>Resumo do filtro: <strong>${countLabel}</strong></span>
+    <div class="filter-footer-metrics">
+      <span>Pago: <strong class="metric-paid">${formatBRL(totalPago)}</strong></span>
+      <span>Em aberto: <strong class="metric-open">${formatBRL(totalAberto)}</strong></span>
+    </div>
+  `;
+  footer.classList.remove('hidden');
+}
+
 export function renderDebtsList() {
   const container = document.getElementById('debts-container');
   const items = getFilteredDividas();
   const isList = store.viewMode === 'list';
 
   container.classList.toggle('debts-list--list', isList);
+  renderFilterFooterSummary(items);
 
   if (items.length === 0) {
     container.innerHTML = `

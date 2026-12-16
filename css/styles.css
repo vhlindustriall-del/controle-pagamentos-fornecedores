@@ -1083,6 +1083,40 @@ body.role-padrao .admin-only {
   color: var(--text-muted);
 }
 
+/* Resumo discreto no rodapé quando filtrado */
+.filter-footer-summary {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.filter-footer-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.filter-footer-summary strong {
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.filter-footer-summary .metric-paid {
+  color: var(--success);
+}
+
+.filter-footer-summary .metric-open {
+  color: var(--primary);
+}
+
 /* Modals (Bottom sheet on mobile, centered on desktop) */
 .modal-backdrop {
   position: fixed;
