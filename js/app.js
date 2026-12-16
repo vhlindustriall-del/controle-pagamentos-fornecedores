@@ -6,7 +6,7 @@ import {
   deletePagamento,
   deleteUser,
   fetchAllData,
-  importDemoDividasFromCSV,
+  importDividasBatch,
   listUsers,
   loginUser,
   saveFornecedor,
@@ -23,7 +23,16 @@ import {
   renderUsersList,
   showToast
 } from './ui.js';
-import { brToISOInput, exportDividasCSV, formatBRL, nextSequentialId, parseBRL, parseCSV, toISODateInput } from './utils.js';
+import {
+  brToISOInput,
+  exportDividasCSV,
+  formatBRL,
+  generateImportTemplateCSV,
+  nextSequentialId,
+  parseBRL,
+  parseCSV,
+  toISODateInput
+} from './utils.js';
 
 function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
@@ -538,7 +547,20 @@ function bindEvents() {
     await syncData(false);
   });
 
-  // Importar CSV
+  // Baixar Modelo CSV para importação
+  document.getElementById('btn-download-template').addEventListener('click', () => {
+    const csv = generateImportTemplateCSV();
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'modelo-importacao-dividas.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Modelo CSV baixado!', 'success');
+  });
+
+  // Importar CSV em lote para a base ativa (Google Sheets, CSV Local ou Demo)
   document.getElementById('input-import-csv').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -547,27 +569,36 @@ function bindEvents() {
       const rows = parseCSV(text);
       if (rows.length < 2) throw new Error('Arquivo CSV vazio ou inválido.');
 
-      const imported = [];
+      const header = rows[0].map((h) => h.toLowerCase());
+      const hasIdCol = header[0] === 'id_divida' || header[0] === 'id';
+
+      const items = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        const id = (r[0] || '').trim();
-        if (!id) continue;
-        imported.push({
-          idDivida: id,
-          fornecedor: (r[1] || '').trim(),
-          descricao: (r[2] || '').trim(),
-          dataCompra: (r[3] || '').trim(),
-          valorTotal: parseBRL(r[4])
-        });
+        const offset = hasIdCol ? 1 : 0;
+        const fornecedor = (r[offset] || '').trim();
+        const descricao = (r[offset + 1] || '').trim();
+        const dataCompra = (r[offset + 2] || '').trim();
+        const valorTotal = parseBRL(r[offset + 3]);
+        const parcelas = hasIdCol ? 1 : parseInt(r[offset + 4], 10) || 1;
+        const intervaloDias = hasIdCol ? 30 : parseInt(r[offset + 5], 10) || 30;
+
+        if (!fornecedor || !descricao || valorTotal <= 0) continue;
+        items.push({ fornecedor, descricao, dataCompra, valorTotal, parcelas, intervaloDias });
       }
 
-      if (imported.length === 0) throw new Error('Nenhuma dívida válida encontrada no CSV.');
-      setApiUrl('');
-      const res = importDemoDividasFromCSV(imported);
-      setStoreData(res.dividas, res.pagamentos);
+      if (items.length === 0) throw new Error('Nenhum lançamento válido encontrado no CSV.');
+
+      if (!confirm(`Foram encontrados ${items.length} lançamento(s) válidos. Deseja importar para a base de dados?`)) {
+        return;
+      }
+
+      showToast('Importando registros, aguarde...', 'info');
+      const res = await importDividasBatch(items);
+      setStoreData(res.dividas, res.pagamentos, res.fornecedores);
       renderAll();
       closeModal('modal-settings');
-      showToast(`${imported.length} dívida(s) importada(s) do CSV!`, 'success');
+      showToast(`${res.importedCount} dívida(s)/parcela(s) importada(s) com sucesso!`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     } finally {

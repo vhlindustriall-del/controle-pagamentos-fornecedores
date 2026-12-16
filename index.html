@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/variables.css?v=17" />
-  <link rel="stylesheet" href="css/styles.css?v=17" />
+  <link rel="stylesheet" href="css/variables.css?v=18" />
+  <link rel="stylesheet" href="css/styles.css?v=18" />
 </head>
 <body>
   <!-- Tela de Login -->
@@ -424,15 +424,16 @@
         <hr class="divider" />
 
         <div class="csv-section">
-          <h3>Importar / Exportar CSV</h3>
-          <p class="help-text">Você pode importar o arquivo <code>Controle Pagamentos Fornecedores.csv</code> no Modo Demo ou exportar os dados atuais.</p>
-          <div class="settings-actions-row">
-            <label class="btn btn-outline file-label">
+          <h3>Importar / Exportar Planilha (CSV)</h3>
+          <p class="help-text">Baixe o modelo CSV, preencha no Excel/Google Sheets (inclusive com parcelas) e importe para alimentar a base automaticamente.</p>
+          <div class="settings-actions-row" style="margin-bottom:8px;">
+            <button type="button" id="btn-download-template" class="btn btn-outline">Baixar Modelo CSV</button>
+            <label class="btn btn-primary file-label">
               Importar CSV
               <input type="file" id="input-import-csv" accept=".csv" hidden />
             </label>
-            <button type="button" id="btn-export-csv" class="btn btn-outline">Exportar Dívidas CSV</button>
           </div>
+          <button type="button" id="btn-export-csv" class="btn btn-outline" style="width:100%;">Exportar Dívidas CSV</button>
         </div>
       </div>
     </div>
@@ -536,6 +537,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=17"></script>
+  <script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

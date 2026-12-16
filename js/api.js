@@ -538,6 +538,72 @@ export async function deletePagamento(idPagamento) {
   };
 }
 
+export async function importDividasBatch(items) {
+  const endpoint = getActiveEndpoint();
+  if (endpoint) {
+    return requestEndpoint(endpoint, 'POST', {
+      action: 'importDividas',
+      ...getAuthPayload(),
+      items
+    });
+  }
+
+  const { dividas, pagamentos } = loadDemoRaw();
+  let importedCount = 0;
+
+  for (const item of items) {
+    const forn = String(item.fornecedor || '').trim();
+    const desc = String(item.descricao || '').trim();
+    const valor = parseBRL(item.valorTotal);
+    if (!forn || !desc || valor <= 0) continue;
+
+    const totalParcelas = Math.max(1, Math.min(60, parseInt(item.parcelas, 10) || 1));
+    const intervalo = Math.max(1, Math.min(365, parseInt(item.intervaloDias, 10) || 30));
+    const valorBase = Math.floor((valor / totalParcelas) * 100) / 100;
+
+    let baseDate = new Date();
+    const dc = String(item.dataCompra || '').trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(dc)) {
+      const [d, m, y] = dc.split('/').map(Number);
+      baseDate = new Date(y, m - 1, d);
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(dc)) {
+      const [y, m, d] = dc.split('-').map(Number);
+      baseDate = new Date(y, m - 1, d);
+    }
+
+    for (let p = 1; p <= totalParcelas; p++) {
+      const idDivida = nextSequentialId(dividas, 'idDivida', 'DIV');
+      const valorParcela = p === totalParcelas
+        ? Math.round((valor - valorBase * (totalParcelas - 1)) * 100) / 100
+        : valorBase;
+      const descParcela = totalParcelas > 1 ? `${desc} (Parcela ${p}/${totalParcelas})` : desc;
+      const dt = new Date(baseDate.getTime());
+      if (p > 1) dt.setDate(dt.getDate() + (p - 1) * intervalo);
+      const dataStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+
+      dividas.push({
+        idDivida,
+        fornecedor: forn,
+        descricao: descParcela,
+        dataCompra: dataStr,
+        valorTotal: valorParcela
+      });
+      importedCount++;
+    }
+  }
+
+  if (importedCount === 0) throw new Error('Nenhum registro válido encontrado para importar.');
+
+  saveDemoRaw(dividas, pagamentos);
+  return {
+    ok: true,
+    importedCount,
+    dividas: computeDerivedDividas(dividas, pagamentos),
+    pagamentos,
+    fornecedores: loadDemoFornecedores()
+  };
+}
+
 export function importDemoDividasFromCSV(parsedDividas) {
   const { pagamentos } = loadDemoRaw();
   saveDemoRaw(parsedDividas, pagamentos);

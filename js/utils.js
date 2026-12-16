@@ -72,9 +72,14 @@ export function escapeHTML(str) {
 }
 
 /**
- * Faz o parse de um arquivo CSV padrão (suporta campos entre aspas com vírgula).
+ * Faz o parse de um arquivo CSV padrão (suporta vírgula ',' ou ponto-e-vírgula ';' e campos entre aspas).
  */
 export function parseCSV(text) {
+  const firstLine = (text || '').split(/\r?\n/)[0] || '';
+  const semiCount = (firstLine.match(/;/g) || []).length;
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const delimiter = semiCount > commaCount ? ';' : ',';
+
   const rows = [];
   let row = [];
   let cell = '';
@@ -91,7 +96,7 @@ export function parseCSV(text) {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === ',' && !inQuotes) {
+    } else if (ch === delimiter && !inQuotes) {
       row.push(cell.trim());
       cell = '';
     } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
@@ -111,6 +116,14 @@ export function parseCSV(text) {
   }
 
   return rows;
+}
+
+export function generateImportTemplateCSV() {
+  return [
+    'Fornecedor;Descricao;Data_Compra;Valor_Total;Parcelas;Intervalo_Dias',
+    'Fornecedor Exemplo;Nota Fiscal 1001;15/12/2026;1500,00;3;30',
+    'Outro Fornecedor;Compra a vista;15/12/2026;450,50;1;30'
+  ].join('\r\n');
 }
 
 export function exportDividasCSV(dividas) {
